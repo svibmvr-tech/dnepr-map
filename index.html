@@ -678,9 +678,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
-  --app-h:100dvh;
   --bg:#090d14;
   --surf:#111722;
+  --surf-glass:rgba(15,21,32,.88);
   --surf-2:#0c111a;
   --ink:#e6edf3;
   --muted:#8492a6;
@@ -692,9 +692,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
   --green:#10b981;
   --green-bg:rgba(16,185,129,.15);
   --sky:#38bdf8;
+  --safe-t:max(6px,env(safe-area-inset-top,0px),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px)));
+  --safe-r:max(7px,env(safe-area-inset-right,0px),var(--tg-safe-area-inset-right,0px));
+  --safe-b:max(8px,env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px));
+  --safe-l:max(7px,env(safe-area-inset-left,0px),var(--tg-safe-area-inset-left,0px));
 }
 html,body{
+  position:fixed;
+  inset:0;
+  width:100%;
   height:100%;
+  overflow:hidden;
   background:var(--bg);
   color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif;
@@ -703,30 +711,50 @@ html,body{
   -webkit-font-smoothing:antialiased;
   user-select:none;
 }
-button,input,select{font:inherit;color:inherit}
+button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation;border:0;background:none}
 button:active{transform:scale(.95)}
 
-.shell{
+/* Full-Bleed Edge-to-Edge Map */
+#map{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  background:#0b1017;
+  z-index:1;
+}
+#map.dark-tiles .leaflet-tile-pane{
+  filter:invert(100%) hue-rotate(180deg) brightness(93%) contrast(92%) saturate(80%);
+}
+.leaflet-control-attribution{display:none!important}
+
+/* Floating Top HUD */
+.hud-top{
+  position:fixed;
+  top:var(--safe-t);
+  left:var(--safe-l);
+  right:var(--safe-r);
+  z-index:900;
   display:flex;
   flex-direction:column;
-  gap:5px;
-  height:var(--tg-viewport-height,var(--app-h,100dvh));
-  padding:max(5px,env(safe-area-inset-top,0px),calc(var(--tg-safe-area-inset-top,0px) + var(--tg-content-safe-area-inset-top,0px))) max(6px,env(safe-area-inset-right,0px),var(--tg-safe-area-inset-right,0px)) max(5px,env(safe-area-inset-bottom,0px),var(--tg-safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px),var(--tg-safe-area-inset-left,0px));
+  gap:4px;
+  pointer-events:none;
 }
-
-/* Compact Minimalist Single-Row Topbar */
 .topbar{
+  pointer-events:auto;
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:6px;
-  background:var(--surf);
-  border:1px solid var(--line);
+  background:var(--surf-glass);
+  border:1px solid rgba(255,255,255,.09);
   border-radius:11px;
   padding:4px 6px;
   min-height:40px;
-  flex-shrink:0;
+  box-shadow:0 4px 16px rgba(0,0,0,.42);
+  -webkit-backdrop-filter:blur(10px);
+  backdrop-filter:blur(10px);
 }
 .seg{
   display:inline-flex;
@@ -780,19 +808,21 @@ button:active{transform:scale(.95)}
   flex-shrink:0;
 }
 
-/* Slim Minimalist Telemetry Strip */
+/* Slim Telemetry Strip */
 .status{
+  pointer-events:auto;
   display:flex;
   align-items:center;
   gap:6px;
   padding:2px 8px;
-  min-height:20px;
+  min-height:21px;
   border-radius:7px;
-  background:var(--surf-2);
-  border:1px solid var(--line);
+  background:rgba(12,17,26,.86);
+  border:1px solid rgba(255,255,255,.08);
   font-size:11px;
   color:#9fb0c4;
-  flex-shrink:0;
+  -webkit-backdrop-filter:blur(8px);
+  backdrop-filter:blur(8px);
 }
 .status-dot{
   width:6px;
@@ -802,58 +832,23 @@ button:active{transform:scale(.95)}
   flex-shrink:0;
 }
 .status.ok .status-dot{background:var(--green)}
-.status.warn{color:#fde68a;border-color:#423315;background:#1c160b}
+.status.warn{color:#fde68a;border-color:#423315;background:rgba(28,22,11,.9)}
 .status.warn .status-dot{background:var(--amber)}
-.status.err{color:#fda4af;border-color:#471b22;background:#1f0f13}
+.status.err{color:#fda4af;border-color:#471b22;background:rgba(31,15,19,.9)}
 .status.err .status-dot{background:var(--red)}
 #statusText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
 
-/* Workspace Layout */
-main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
-.pane{
-  background:var(--surf);
-  border:1px solid var(--line);
-  border-radius:12px;
-  overflow:hidden;
-  position:relative;
-  min-height:0;
-}
-.pane-map.hide{display:none}
-.pane-feed{
-  display:none;
-  flex-direction:column;
-  background:var(--surf-2);
-  padding:7px;
-  gap:6px;
-  overflow-y:auto;
-  -webkit-overflow-scrolling:touch;
-}
-.pane-feed.show{display:flex}
-
-#map{width:100%;height:100%;background:#0b1017}
-#map.dark-tiles .leaflet-tile-pane{
-  filter:invert(100%) hue-rotate(180deg) brightness(93%) contrast(92%) saturate(80%);
-}
-.leaflet-control-attribution{
-  background:rgba(9,13,20,.6)!important;
-  color:#64748b!important;
-  font-size:9px!important;
-  padding:1px 5px!important;
-  border-radius:6px 0 0 0;
-  backdrop-filter:blur(4px);
-}
-.leaflet-control-attribution a{color:#8492a6!important;text-decoration:none}
-
-/* Floating Minimalist Map Controls */
+/* Floating Map Controls */
 .map-tools{
-  position:absolute;
-  top:8px;
-  right:8px;
-  z-index:800;
+  position:fixed;
+  top:calc(var(--safe-t) + 71px);
+  right:var(--safe-r);
+  z-index:850;
   display:flex;
   flex-direction:column;
   gap:5px;
 }
+.map-tools.hide{display:none}
 .map-btn{
   width:32px;
   height:32px;
@@ -866,30 +861,25 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
   display:grid;
   place-items:center;
   box-shadow:0 2px 8px rgba(0,0,0,.45);
+  -webkit-backdrop-filter:blur(6px);
   backdrop-filter:blur(6px);
 }
-.map-legend{
-  position:absolute;
-  left:8px;
-  bottom:8px;
+
+/* Feed Overlay Pane */
+.pane-feed{
+  position:fixed;
+  inset:0;
   z-index:800;
-  display:flex;
-  align-items:center;
-  gap:7px;
-  padding:3px 7px;
-  border-radius:7px;
-  background:rgba(12,17,26,.84);
-  border:1px solid rgba(255,255,255,.08);
-  font-size:10px;
-  color:#cbd5e1;
-  backdrop-filter:blur(6px);
-  pointer-events:none;
+  display:none;
+  flex-direction:column;
+  background:var(--bg);
+  padding:calc(var(--safe-t) + 70px) var(--safe-r) calc(var(--safe-b) + 6px) var(--safe-l);
+  gap:6px;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;
 }
-.leg-i{display:inline-flex;align-items:center;gap:3.5px}
-.leg-d{width:8px;height:8px;border-radius:999px;display:inline-block}
-.leg-d.r{background:var(--red)}
-.leg-d.y{background:var(--amber)}
-.leg-d.s{background:#64748b;border:1px dashed #cbd5e1}
+.pane-feed.show{display:flex}
 
 /* Markers */
 .fd-marker{
@@ -990,7 +980,7 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
 .pop-ul{margin-top:4px;max-height:110px;overflow-y:auto;list-style:none;font-size:10.5px}
 .pop-ul li{border-top:1px solid var(--line);padding:3px 0;color:#cbd5e1}
 
-/* Single-Row Scrollable Feed Filters */
+/* Feed Filters */
 .filters{
   display:flex;
   gap:4px;
@@ -1014,7 +1004,7 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
 }
 .f-chip.active{background:var(--ink);color:#090d14;border-color:var(--ink)}
 
-/* Compact Minimalist Analytics */
+/* Compact Analytics */
 .ana{
   background:var(--surf);
   border:1px solid var(--line);
@@ -1109,7 +1099,7 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
   white-space:nowrap;
 }
 
-/* Compact Minimalist Feed Cards */
+/* Feed Cards */
 .feed-list{list-style:none;display:flex;flex-direction:column;gap:5px}
 .card{
   background:var(--surf);
@@ -1148,8 +1138,16 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
   font-weight:600;
 }
 
-/* Compact Bottom Sheet Settings */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.56);z-index:1100;display:none;backdrop-filter:blur(2px)}
+/* Compact Settings Sheet */
+.scrim{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.56);
+  z-index:1100;
+  display:none;
+  -webkit-backdrop-filter:blur(2px);
+  backdrop-filter:blur(2px);
+}
 .scrim.show{display:block}
 .sheet{
   position:fixed;
@@ -1157,7 +1155,7 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
   background:var(--surf);
   border-top:1px solid var(--line);
   border-radius:14px 14px 0 0;
-  padding:12px 12px max(12px,env(safe-area-inset-bottom,12px),var(--tg-safe-area-inset-bottom,12px));
+  padding:12px 12px max(12px,var(--safe-b));
   z-index:1200;
   transform:translateY(105%);
   transition:transform .18s ease;
@@ -1167,7 +1165,7 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
 .sheet.show{transform:translateY(0)}
 .sheet h3{font-size:13.5px;margin-bottom:8px}
 .sheet label{display:block;font-size:10.5px;font-weight:600;color:#9fb0c4;margin-bottom:7px}
-.sheet input,.sheet select{
+.sheet input{
   width:100%;
   margin-top:3px;
   border:1px solid var(--line);
@@ -1178,7 +1176,7 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
   color:var(--ink);
   outline:none;
 }
-.sheet input:focus,.sheet select:focus{border-color:var(--sky)}
+.sheet input:focus{border-color:var(--sky)}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .sh-row{display:flex;gap:6px;margin-top:8px}
 .sh-btn{
@@ -1195,14 +1193,24 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
 
 @media(min-width:1024px){
   .seg{display:none}
-  main{grid-template-columns:1.55fr 1fr}
-  .pane-map.hide{display:block}
-  .pane-feed{display:flex}
+  #map{right:390px;width:auto}
+  .hud-top{right:398px}
+  .map-tools,.map-tools.hide{display:flex;right:398px}
+  .pane-feed{
+    display:flex;
+    left:auto;
+    width:390px;
+    padding:10px;
+    background:var(--surf-2);
+    border-left:1px solid var(--line);
+  }
 }
 </style>
 </head>
 <body>
-<div class="shell">
+<div id="map" class="dark-tiles"></div>
+
+<div class="hud-top">
   <header class="topbar">
     <div class="seg">
       <button class="seg-btn active" id="tabMap" type="button">Карта</button>
@@ -1224,47 +1232,37 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
     <span class="status-dot"></span>
     <span id="statusText">Синхронизация каналов…</span>
   </div>
-
-  <main>
-    <section class="pane pane-map" id="paneMap">
-      <div id="map" class="dark-tiles"></div>
-      <div class="map-tools">
-        <button class="map-btn" id="mZoomIn" type="button" title="Приблизить">+</button>
-        <button class="map-btn" id="mZoomOut" type="button" title="Отдалить">−</button>
-        <button class="map-btn" id="mFit" type="button" title="Все метки">⊡</button>
-        <button class="map-btn" id="mTheme" type="button" title="Тема карты">☀</button>
-      </div>
-      <div class="map-legend">
-        <span class="leg-i"><span class="leg-d r"></span>БП</span>
-        <span class="leg-i"><span class="leg-d y"></span>Патруль</span>
-        <span class="leg-i"><span class="leg-d s"></span>&gt;90м</span>
-      </div>
-    </section>
-
-    <aside class="pane pane-feed" id="paneFeed">
-      <div class="filters" id="feedFilters">
-        <button class="f-chip active" data-f="all" type="button">Все · 0</button>
-        <button class="f-chip" data-f="red" type="button">БП · 0</button>
-        <button class="f-chip" data-f="yellow" type="button">Патруль · 0</button>
-        <button class="f-chip" data-f="green" type="button">Чисто · 0</button>
-        <button class="f-chip" data-f="unplaced" type="button">Без точки · 0</button>
-      </div>
-
-      <div class="ana">
-        <div class="ana-top" id="anaToggleRow">
-          <div class="ana-title">
-            <span>Аналитика</span>
-            <span class="r-pill low" id="anaRiskBadge">0 / 100</span>
-          </div>
-          <span class="ana-chev" id="anaChev">▾</span>
-        </div>
-        <div class="ana-body" id="anaBody"></div>
-      </div>
-
-      <ul class="feed-list" id="feedList"></ul>
-    </aside>
-  </main>
 </div>
+
+<div class="map-tools" id="mapTools">
+  <button class="map-btn" id="mZoomIn" type="button" title="Приблизить">+</button>
+  <button class="map-btn" id="mZoomOut" type="button" title="Отдалить">−</button>
+  <button class="map-btn" id="mFit" type="button" title="Все метки">⊡</button>
+  <button class="map-btn" id="mTheme" type="button" title="Тема карты">☀</button>
+</div>
+
+<aside class="pane-feed" id="paneFeed">
+  <div class="filters" id="feedFilters">
+    <button class="f-chip active" data-f="all" type="button">Все · 0</button>
+    <button class="f-chip" data-f="red" type="button">БП · 0</button>
+    <button class="f-chip" data-f="yellow" type="button">Патруль · 0</button>
+    <button class="f-chip" data-f="green" type="button">Чисто · 0</button>
+    <button class="f-chip" data-f="unplaced" type="button">Без точки · 0</button>
+  </div>
+
+  <div class="ana">
+    <div class="ana-top" id="anaToggleRow">
+      <div class="ana-title">
+        <span>Аналитика</span>
+        <span class="r-pill low" id="anaRiskBadge">НИЗКИЙ · 0</span>
+      </div>
+      <span class="ana-chev" id="anaChev">▾</span>
+    </div>
+    <div class="ana-body" id="anaBody"></div>
+  </div>
+
+  <ul class="feed-list" id="feedList"></ul>
+</aside>
 
 <div class="scrim" id="scrim"></div>
 
@@ -1275,23 +1273,12 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
   </label>
   <div class="grid-2">
     <label>Обновление (сек)
-      <input id="setRefresh" type="number" min="25" max="600" step="5" />
+      <input id="setRefresh" type="number" min="25" max="600" step="5" value="60" />
     </label>
     <label>Жизнь метки (ч)
-      <input id="setTtl" type="number" min="1" max="12" step="0.5" />
+      <input id="setTtl" type="number" min="1" max="12" step="0.5" value="3.5" />
     </label>
   </div>
-  <label>Сервер карты (авторезерв при сбое)
-    <select id="setTileSrc">
-      <option value="0">OSM Чистая (HOT · быстрая)</option>
-      <option value="1">OSM Подробная (DE · классика)</option>
-      <option value="2">OSM Детальная (FR)</option>
-      <option value="3">ArcGIS Улицы (резерв CDN)</option>
-    </select>
-  </label>
-  <label>Свой CORS-прокси (необязательно, {url})
-    <input id="setProxy" type="url" placeholder="https://r.jina.ai/{url}" autocomplete="off" />
-  </label>
   <div class="sh-row">
     <button class="sh-btn pri" id="setSave" type="button">Сохранить</button>
     <button class="sh-btn" id="setWipe" type="button">Сброс кэша</button>
@@ -1310,13 +1297,14 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
 (() => {
   'use strict';
 
-  const STORAGE_SETTINGS = 'freednepr.settings.v6';
+  const STORAGE_SETTINGS = 'freednepr.settings.v7';
   const STORAGE_CACHE = 'freednepr.cache.v6';
   const LEGACY_KEYS = [
     'freednepr.settings.v2', 'freednepr.cache.v2',
     'freednepr.settings.v3', 'freednepr.cache.v3',
     'freednepr.settings.v4', 'freednepr.cache.v4',
-    'freednepr.settings.v5', 'freednepr.cache.v5'
+    'freednepr.settings.v5', 'freednepr.cache.v5',
+    'freednepr.settings.v6'
   ];
 
   const DNIPRO_CENTER = [48.4647, 35.0462];
@@ -1328,44 +1316,17 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
   const FRESH_MINUTES = 25;
   const DEDUPE_WINDOW_MS = 12 * 60 * 1000;
 
-  /* Tile CDNs verified to work without Referer (file://, content://, WebView) with zero 403/418 blocks */
-  const TILE_SOURCES = [
-    {
-      name: 'OSM HOT',
-      url: 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
-      subs: ['a', 'b', 'c'],
-      maxNativeZoom: 19,
-      attr: '&copy; OSM &middot; HOT'
-    },
-    {
-      name: 'OSM DE',
-      url: 'https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png',
-      subs: ['a', 'b', 'c'],
-      maxNativeZoom: 18,
-      attr: '&copy; OSM DE'
-    },
-    {
-      name: 'OSM FR',
-      url: 'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
-      subs: ['a', 'b', 'c'],
-      maxNativeZoom: 19,
-      attr: '&copy; OSM FR'
-    },
-    {
-      name: 'ArcGIS',
-      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-      subs: [],
-      maxNativeZoom: 18,
-      attr: '&copy; Esri &middot; OSM'
-    }
+  /* Primary OSM HOT map + silent automatic per-tile backup mirrors */
+  const PRIMARY_TILE_URL = 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png';
+  const BACKUP_TILE_URLS = [
+    'https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png',
+    'https://{s}.tile.openstreetmap.de/{z}/{x}/{y}.png'
   ];
 
   const DEFAULT_SETTINGS = {
     channels: ['dnepr_bez_tck', 'agendaDnepr'],
-    refreshSec: 45,
+    refreshSec: 60,
     pointTtlHours: 3.5,
-    tileSrc: 0,
-    corsProxy: '',
     darkMap: true,
     anaCollapsed: false
   };
@@ -1383,8 +1344,8 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (_) {}
   };
 
-  const prevSettings = loadJson('freednepr.settings.v5', null);
-  const prevCache = loadJson('freednepr.cache.v5', null);
+  const prevV6 = loadJson('freednepr.settings.v6', null);
+  const prevCacheV5 = loadJson('freednepr.cache.v5', null);
   for (let i = 0; i < LEGACY_KEYS.length; i++) {
     try { localStorage.removeItem(LEGACY_KEYS[i]); } catch (_) {}
   }
@@ -1845,11 +1806,20 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
   }
 
   /* ================= STATE ================= */
-  const loadedSettings = Object.assign({}, DEFAULT_SETTINGS, prevSettings || {}, loadJson(STORAGE_SETTINGS, {}));
-  loadedSettings.channels = sanitizeChannels(loadedSettings.channels);
-  loadedSettings.tileSrc = Math.max(0, Math.min(TILE_SOURCES.length - 1, Number(loadedSettings.tileSrc) || 0));
+  const savedV7 = loadJson(STORAGE_SETTINGS, null);
+  const loadedSettings = {
+    channels: sanitizeChannels((savedV7 && savedV7.channels) || (prevV6 && prevV6.channels) || DEFAULT_SETTINGS.channels),
+    refreshSec: Math.max(25, Math.min(600, Number(savedV7 && savedV7.refreshSec) || DEFAULT_SETTINGS.refreshSec)),
+    pointTtlHours: Math.max(1, Math.min(12, Number((savedV7 && savedV7.pointTtlHours) || (prevV6 && prevV6.pointTtlHours)) || DEFAULT_SETTINGS.pointTtlHours)),
+    darkMap: savedV7 && typeof savedV7.darkMap === 'boolean'
+      ? savedV7.darkMap
+      : (prevV6 && typeof prevV6.darkMap === 'boolean' ? prevV6.darkMap : DEFAULT_SETTINGS.darkMap),
+    anaCollapsed: savedV7 && typeof savedV7.anaCollapsed === 'boolean'
+      ? savedV7.anaCollapsed
+      : (prevV6 && typeof prevV6.anaCollapsed === 'boolean' ? prevV6.anaCollapsed : DEFAULT_SETTINGS.anaCollapsed)
+  };
 
-  const cachedData = loadJson(STORAGE_CACHE, prevCache || { messages: [] });
+  const cachedData = loadJson(STORAGE_CACHE, prevCacheV5 || { messages: [] });
 
   const state = {
     settings: loadedSettings,
@@ -2033,7 +2003,7 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
     }
   }
 
-  /* ================= SELF-HEALING LEAFLET MAP ================= */
+  /* ================= FULLSCREEN LEAFLET MAP ================= */
   const map = L.map('map', {
     center: DNIPRO_CENTER,
     zoom: 12,
@@ -2042,71 +2012,47 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
     maxBounds: DNIPRO_BOUNDS,
     maxBoundsViscosity: 0.65,
     zoomControl: false,
-    attributionControl: true,
+    attributionControl: false,
     preferCanvas: true
   });
 
-  let activeTileIdx = state.settings.tileSrc;
-  let consecutiveTileErrors = 0;
   let baseTileLayer = null;
 
-  function formatTileUrl(srcIdx, coords) {
-    const src = TILE_SOURCES[srcIdx] || TILE_SOURCES[0];
-    const z = Math.min(coords.z, src.maxNativeZoom);
-    const scale = coords.z > z ? (1 << (coords.z - z)) : 1;
-    const x = Math.floor(coords.x / scale);
-    const y = Math.floor(coords.y / scale);
-    const sub = src.subs.length ? src.subs[Math.abs(x + y) % src.subs.length] : '';
-    return src.url
-      .replace('{s}', sub)
-      .replace('{z}', String(z))
-      .replace('{x}', String(x))
-      .replace('{y}', String(y));
-  }
-
-  function mountTileLayer(idx) {
-    activeTileIdx = Math.max(0, Math.min(TILE_SOURCES.length - 1, idx));
-    consecutiveTileErrors = 0;
-    const src = TILE_SOURCES[activeTileIdx];
-
-    if (baseTileLayer) {
-      map.removeLayer(baseTileLayer);
-    }
-
-    baseTileLayer = L.tileLayer(src.url, {
-      subdomains: src.subs.length ? src.subs : 'abc',
+  function mountTileLayer() {
+    if (baseTileLayer) map.removeLayer(baseTileLayer);
+    baseTileLayer = L.tileLayer(PRIMARY_TILE_URL, {
+      subdomains: ['a', 'b', 'c'],
       maxZoom: 19,
-      maxNativeZoom: src.maxNativeZoom,
-      keepBuffer: 3,
-      attribution: src.attr
-    });
-
-    baseTileLayer.on('tileload', () => {
-      consecutiveTileErrors = 0;
+      maxNativeZoom: 19,
+      keepBuffer: 3
     });
 
     baseTileLayer.on('tileerror', (e) => {
       const tile = e && e.tile;
       const coords = e && e.coords;
-      if (tile && coords) {
-        const attempt = (tile._fbAttempt || 0) + 1;
-        if (attempt < TILE_SOURCES.length) {
-          tile._fbAttempt = attempt;
-          const fallbackIdx = (activeTileIdx + attempt) % TILE_SOURCES.length;
-          tile.src = formatTileUrl(fallbackIdx, coords);
-        }
-      }
-      consecutiveTileErrors++;
-      if (consecutiveTileErrors >= 6 && TILE_SOURCES.length > 1) {
-        const nextProvider = (activeTileIdx + 1) % TILE_SOURCES.length;
-        mountTileLayer(nextProvider);
+      if (!tile || !coords) return;
+      const attempt = (tile._fb || 0) + 1;
+      if (attempt <= BACKUP_TILE_URLS.length) {
+        tile._fb = attempt;
+        const tpl = BACKUP_TILE_URLS[attempt - 1];
+        const maxZ = attempt === 2 ? 18 : 19;
+        const z = Math.min(coords.z, maxZ);
+        const scale = coords.z > z ? (1 << (coords.z - z)) : 1;
+        const x = Math.floor(coords.x / scale);
+        const y = Math.floor(coords.y / scale);
+        const sub = ['a', 'b', 'c'][Math.abs(x + y) % 3];
+        tile.src = tpl
+          .replace('{s}', sub)
+          .replace('{z}', String(z))
+          .replace('{x}', String(x))
+          .replace('{y}', String(y));
       }
     });
 
     baseTileLayer.addTo(map);
   }
 
-  mountTileLayer(activeTileIdx);
+  mountTileLayer();
 
   const spiderLegsLayer = L.layerGroup().addTo(map);
   const markersLayer = L.layerGroup().addTo(map);
@@ -2116,7 +2062,7 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
     mapEl: document.getElementById('map'),
     tabMap: document.getElementById('tabMap'),
     tabFeed: document.getElementById('tabFeed'),
-    paneMap: document.getElementById('paneMap'),
+    mapTools: document.getElementById('mapTools'),
     paneFeed: document.getElementById('paneFeed'),
     cRed: document.getElementById('cRed'),
     cYellow: document.getElementById('cYellow'),
@@ -2141,8 +2087,6 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
     setChannels: document.getElementById('setChannels'),
     setRefresh: document.getElementById('setRefresh'),
     setTtl: document.getElementById('setTtl'),
-    setTileSrc: document.getElementById('setTileSrc'),
-    setProxy: document.getElementById('setProxy'),
     setSave: document.getElementById('setSave'),
     setWipe: document.getElementById('setWipe'),
     setClose: document.getElementById('setClose')
@@ -2284,8 +2228,8 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
         marker.bindPopup(popupHtml, {
           maxWidth: 285,
           minWidth: 215,
-          autoPanPaddingTopLeft: [10, 10],
-          autoPanPaddingBottomRight: [48, 38]
+          autoPanPaddingTopLeft: [12, 135],
+          autoPanPaddingBottomRight: [50, 36]
         });
         marker.addTo(markersLayer);
         renderedMarkers[p.id] = {
@@ -2358,84 +2302,86 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
 
     const avgAge = pts.length ? Math.round(ageSum / pts.length) : 0;
     let last60 = 0, prev60 = 0, actionable = 0, geocoded = 0;
-    const hours = Array.from({ length: 24 }, () => ({ r: 0, y: 0, g: 0, t: 0 }));
-    const locFreq = Object.create(null);
-    const distFreq = Object.create(null);
+    const hR = new Array(24).fill(0);
+    const hY = new Array(24).fill(0);
+    const hG = new Array(24).fill(0);
+    const hotMap = Object.create(null);
+    const distMap = Object.create(null);
 
     for (let i = 0; i < msgs24h.length; i++) {
       const m = msgs24h[i];
-      const age = now - m.ts;
-      const isAlert = m.status === 'red' || m.status === 'yellow';
-      if (isAlert) {
-        if (age <= 3600 * 1000) last60++;
-        else if (age <= 7200 * 1000) prev60++;
+      const ageM = (now - m.ts) / 60000;
+      const isAct = m.status === 'red' || m.status === 'yellow';
+      if (isAct) {
+        if (ageM <= 60) last60++;
+        else if (ageM <= 120) prev60++;
       }
       if (m.status !== 'skip') {
         actionable++;
         if (m.locations && m.locations.length) geocoded++;
       }
-
       const hr = new Date(m.ts).getHours();
-      if (m.status === 'red') { hours[hr].r++; hours[hr].t++; }
-      else if (m.status === 'yellow') { hours[hr].y++; hours[hr].t++; }
-      else if (m.status === 'green') { hours[hr].g++; hours[hr].t++; }
+      if (m.status === 'red') hR[hr]++;
+      else if (m.status === 'yellow') hY[hr]++;
+      else if (m.status === 'green') hG[hr]++;
 
       if (m.locations) {
         for (let j = 0; j < m.locations.length; j++) {
-          const l = m.locations[j];
-          const lst = l.status || m.status;
+          const loc = m.locations[j];
+          const lst = loc.status || m.status;
           if (lst !== 'red' && lst !== 'yellow') continue;
-          if (!locFreq[l.id]) locFreq[l.id] = { id: l.id, label: l.label, lat: l.lat, lon: l.lon, r: 0, y: 0, t: 0 };
-          if (lst === 'red') locFreq[l.id].r++; else locFreq[l.id].y++;
-          locFreq[l.id].t++;
-          const dn = l.district || 'Правый берег';
-          distFreq[dn] = (distFreq[dn] || 0) + 1;
+          if (!hotMap[loc.id]) {
+            hotMap[loc.id] = { id: loc.id, label: loc.label, lat: loc.lat, lon: loc.lon, cnt: 0, red: 0 };
+          }
+          hotMap[loc.id].cnt++;
+          if (lst === 'red') hotMap[loc.id].red++;
+
+          const dName = loc.district || classifyDistrict(loc.lat, loc.lon, loc.label);
+          if (!distMap[dName]) distMap[dName] = { name: dName, cnt: 0, red: 0 };
+          distMap[dName].cnt++;
+          if (lst === 'red') distMap[dName].red++;
         }
       }
     }
 
-    const delta = last60 - prev60;
-    const trend = delta > 0 ? ('▲ +' + delta + ' к пр.ч') : (delta < 0 ? ('▼ ' + delta + ' к пр.ч') : '▬ ровно');
+    const diff60 = last60 - prev60;
+    const trend = diff60 > 0 ? ('↑ +' + diff60 + ' к пред. ч') : (diff60 < 0 ? ('↓ ' + diff60 + ' к пред. ч') : '→ ровно');
     const geoPct = actionable ? Math.round((geocoded / actionable) * 100) : 100;
 
-    let maxH = 1, peakH = 0;
+    let maxH = 1, peakH = 0, peakVal = 0;
     for (let h = 0; h < 24; h++) {
-      if (hours[h].t > maxH) { maxH = hours[h].t; peakH = h; }
+      const sum = hR[h] + hY[h] + hG[h];
+      if (sum > maxH) maxH = sum;
+      if (hR[h] + hY[h] > peakVal) { peakVal = hR[h] + hY[h]; peakH = h; }
     }
 
     let bars = '';
     for (let h = 0; h < 24; h++) {
-      const b = hours[h];
-      const rP = Math.round((b.r / maxH) * 100);
-      const yP = Math.round((b.y / maxH) * 100);
-      const gP = Math.round((b.g / maxH) * 100);
+      const pr = (hR[h] / maxH) * 100;
+      const py = (hY[h] / maxH) * 100;
+      const pg = (hG[h] / maxH) * 100;
       bars += '<div class="h-col">' +
-        (rP ? '<div class="h-r" style="height:' + rP + '%"></div>' : '') +
-        (yP ? '<div class="h-y" style="height:' + yP + '%"></div>' : '') +
-        (gP ? '<div class="h-g" style="height:' + gP + '%"></div>' : '') +
+        (pg ? '<div class="h-g" style="height:' + pg.toFixed(1) + '%"></div>' : '') +
+        (py ? '<div class="h-y" style="height:' + py.toFixed(1) + '%"></div>' : '') +
+        (pr ? '<div class="h-r" style="height:' + pr.toFixed(1) + '%"></div>' : '') +
       '</div>';
     }
 
-    const hot = Object.keys(locFreq).map((k) => locFreq[k])
-      .sort((a, b) => (b.t - a.t) || (b.r - a.r))
-      .slice(0, 5);
+    const hotArr = Object.keys(hotMap).map((k) => hotMap[k]).sort((a, b) => (b.cnt - a.cnt) || (b.red - a.red)).slice(0, 4);
+    const hotHtml = hotArr.length
+      ? hotArr.map((x) =>
+          '<li><button type="button" class="jump-link" data-jump-id="' + esc(x.id) + '" data-lat="' + x.lat + '" data-lon="' + x.lon + '">' +
+          esc(x.label) + '</button><span><b>' + x.cnt + '</b>' + (x.red ? ' · 🔴' + x.red : '') + '</span></li>'
+        ).join('')
+      : '<li style="color:#8492a6">Пока нет точек</li>';
 
-    const hotHtml = hot.length
-      ? hot.map((h) => (
-          '<li>' +
-            '<button type="button" class="jump-link" data-jump-id="' + esc(h.id) + '" data-lat="' + h.lat + '" data-lon="' + h.lon + '">' + esc(h.label) + '</button>' +
-            '<span>' + (h.r ? '🔴' + h.r + ' ' : '') + (h.y ? '🟡' + h.y : '') + '</span>' +
-          '</li>'
-        )).join('')
-      : '<li><span style="color:#8492a6">Нет тревог</span><span>—</span></li>';
-
-    const dist = Object.keys(distFreq).map((k) => ({ n: k, c: distFreq[k] }))
-      .sort((a, b) => b.c - a.c)
-      .slice(0, 4);
-
-    const distHtml = dist.length
-      ? dist.map((d) => '<li><span>' + esc(d.n) + '</span><b>' + d.c + '</b></li>').join('')
-      : '<li><span style="color:#8492a6">Спокойно</span><span>—</span></li>';
+    const distArr = Object.keys(distMap).map((k) => distMap[k]).sort((a, b) => b.cnt - a.cnt).slice(0, 4);
+    const distHtml = distArr.length
+      ? distArr.map((d) =>
+          '<li><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(d.name) + '</span>' +
+          '<span><b>' + d.cnt + '</b>' + (d.red ? ' · 🔴' + d.red : '') + '</span></li>'
+        ).join('')
+      : '<li style="color:#8492a6">Нет активных районов</li>';
 
     dom.anaBody.innerHTML =
       '<div class="r-bar"><div class="r-fill" style="width:' + score + '%;background:' + rCol + '"></div></div>' +
@@ -2542,6 +2488,7 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
 
   /* ================= RESILIENT MULTI-TRANSPORT CHANNEL SYNC ================= */
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const domParser = new DOMParser();
 
   function fetchHardTimeout(url, options, ms) {
     const ctrl = new AbortController();
@@ -2601,25 +2548,8 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
 
   async function fetchChannelHtml(baseUrl, preferFullHistory) {
     const bucket = Math.floor(Date.now() / 60000);
-    // Clean URL on Jina returns 60 scrolled messages in ~0.6s; busted URL returns 20 freshest messages in ~0.8s
-    const jinaTarget = preferFullHistory
-      ? baseUrl
-      : (baseUrl + (baseUrl.includes('?') ? '&_=' : '?_=') + bucket);
-    const aoTarget = baseUrl + (baseUrl.includes('?') ? '&_=' : '?_=') + bucket;
-
-    const custom = String(state.settings.corsProxy || '').trim();
-    if (custom) {
-      try {
-        const u = custom.includes('{url}')
-          ? custom.replace('{url}', encodeURIComponent(aoTarget))
-          : (custom.replace(/\/?$/, '/') + aoTarget);
-        const r = await fetchHardTimeout(u, {}, 6500);
-        if (r.ok) {
-          const h = await r.text();
-          if (h && h.includes('tgme_widget_message')) return h;
-        }
-      } catch (_) {}
-    }
+    const bustedUrl = baseUrl + (baseUrl.includes('?') ? '&_=' : '?_=') + bucket;
+    const jinaTarget = preferFullHistory ? baseUrl : bustedUrl;
 
     // 1. Primary fast mirror: r.jina.ai HTML (~0.6-0.9s, with 1 quick retry on transient 429/5xx)
     for (let jTry = 0; jTry < 2; jTry++) {
@@ -2641,16 +2571,15 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
     // 2. Fallback: AllOrigins raw (zero custom headers = zero CORS preflight)
     const t0 = Date.now();
     try {
-      const r = await fetchHardTimeout('https://api.allorigins.win/raw?url=' + encodeURIComponent(aoTarget), {}, 6500);
+      const r = await fetchHardTimeout('https://api.allorigins.win/raw?url=' + encodeURIComponent(bustedUrl), {}, 6500);
       if (r.ok) {
         const h = await r.text();
         if (h && h.includes('tgme_widget_message')) return h;
       }
     } catch (_) {
-      // 3. If fetch() failed quickly (<700ms) due to strict WebView file:// CORS policy, use <script> JSONP!
       if (Date.now() - t0 < 700) {
         try {
-          const h = await fetchAllOriginsJsonp(aoTarget, 7000);
+          const h = await fetchAllOriginsJsonp(bustedUrl, 7000);
           if (h && h.includes('tgme_widget_message')) return h;
         } catch (__) {}
       }
@@ -2660,7 +2589,7 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
   }
 
   function parseChannelHtml(html, channelName) {
-    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const doc = domParser.parseFromString(html, 'text/html');
     const nodes = doc.querySelectorAll('.tgme_widget_message');
     const messages = [];
     let minPostNum = Infinity;
@@ -2855,7 +2784,7 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
 
   function scheduleAutoRefresh() {
     if (state.refreshTimer) clearInterval(state.refreshTimer);
-    const sec = Math.max(25, Math.min(600, Number(state.settings.refreshSec) || 45));
+    const sec = Math.max(25, Math.min(600, Number(state.settings.refreshSec) || 60));
     state.refreshTimer = setInterval(() => {
       if (!document.hidden) refreshChannels();
     }, sec * 1000);
@@ -2866,17 +2795,15 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
     const isMap = tab === 'map';
     dom.tabMap.classList.toggle('active', isMap);
     dom.tabFeed.classList.toggle('active', !isMap);
-    dom.paneMap.classList.toggle('hide', !isMap);
+    dom.mapTools.classList.toggle('hide', !isMap);
     dom.paneFeed.classList.toggle('show', !isMap);
-    if (isMap) setTimeout(() => map.invalidateSize(), 50);
+    if (isMap) map.invalidateSize(false);
   }
 
   function openSettings() {
     dom.setChannels.value = sanitizeChannels(state.settings.channels).join(', ');
-    dom.setRefresh.value = String(state.settings.refreshSec || 45);
+    dom.setRefresh.value = String(state.settings.refreshSec || 60);
     dom.setTtl.value = String(state.settings.pointTtlHours || 3.5);
-    dom.setTileSrc.value = String(activeTileIdx);
-    dom.setProxy.value = state.settings.corsProxy || '';
     dom.scrim.classList.add('show');
     dom.sheet.classList.add('show');
   }
@@ -2907,14 +2834,8 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
 
   dom.setSave.addEventListener('click', () => {
     state.settings.channels = sanitizeChannels(dom.setChannels.value.split(','));
-    state.settings.refreshSec = Math.max(25, Math.min(600, Number(dom.setRefresh.value) || 45));
+    state.settings.refreshSec = Math.max(25, Math.min(600, Number(dom.setRefresh.value) || 60));
     state.settings.pointTtlHours = Math.max(1, Math.min(12, Number(dom.setTtl.value) || 3.5));
-    const newTileIdx = Math.max(0, Math.min(TILE_SOURCES.length - 1, Number(dom.setTileSrc.value) || 0));
-    if (newTileIdx !== activeTileIdx) {
-      state.settings.tileSrc = newTileIdx;
-      mountTileLayer(newTileIdx);
-    }
-    state.settings.corsProxy = dom.setProxy.value.trim();
     state.retryCount = 0;
     persistSettings();
     closeSettings();
@@ -2976,12 +2897,12 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() - state.lastSyncTs > 40000) {
-      scheduleWakeSync(750);
+    if (!document.hidden && Date.now() - state.lastSyncTs > 45000) {
+      scheduleWakeSync(700);
     }
   });
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted || Date.now() - state.lastSyncTs > 40000) {
+    if (e.persisted || Date.now() - state.lastSyncTs > 45000) {
       scheduleWakeSync(650);
     }
   });
@@ -2991,23 +2912,14 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
     }
   });
   window.addEventListener('online', () => {
-    mountTileLayer(activeTileIdx);
+    mountTileLayer();
     scheduleWakeSync(300);
   });
-
-  const syncViewportHeight = () => {
-    const tg = window.Telegram && window.Telegram.WebApp;
-    const tgH = (tg && tg.platform && tg.platform !== 'unknown' && tg.viewportHeight) ? tg.viewportHeight : 0;
-    const vh = tgH || (window.visualViewport && window.visualViewport.height) || window.innerHeight;
-    if (vh) document.documentElement.style.setProperty('--app-h', Math.round(vh) + 'px');
-  };
   window.addEventListener('resize', () => {
-    syncViewportHeight();
     map.invalidateSize(false);
   });
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', syncViewportHeight);
 
-  /* ================= TELEGRAM MINI APP BRIDGE ================= */
+  /* ================= TELEGRAM FULLSCREEN MINI APP BRIDGE ================= */
   function postTgRaw(eventType, eventData) {
     try {
       const payload = eventData === undefined ? '' : JSON.stringify(eventData);
@@ -3017,6 +2929,10 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
       }
       if (window.external && 'notify' in window.external) {
         window.external.notify(JSON.stringify({ eventType, eventData: eventData === undefined ? '' : eventData }));
+        return true;
+      }
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(JSON.stringify({ eventType, eventData: eventData === undefined ? '' : eventData }), '*');
         return true;
       }
     } catch (_) {}
@@ -3036,32 +2952,42 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
     try {
       const tg = window.Telegram && window.Telegram.WebApp;
       if (!tg || !tg.platform || tg.platform === 'unknown') return;
+
+      const enterFull = () => {
+        try { tg.expand(); } catch (_) {}
+        try {
+          if (typeof tg.requestFullscreen === 'function' && !tg.isFullscreen) {
+            tg.requestFullscreen();
+          } else if (!tg.isFullscreen) {
+            postTgRaw('web_app_request_fullscreen');
+          }
+        } catch (_) {
+          postTgRaw('web_app_request_fullscreen');
+        }
+      };
+
       tg.ready();
-      tg.expand();
+      enterFull();
       if (typeof tg.disableVerticalSwipes === 'function') tg.disableVerticalSwipes();
       try { tg.setHeaderColor('#090d14'); } catch (_) {}
       try { tg.setBackgroundColor('#090d14'); } catch (_) {}
       try { if (typeof tg.setBottomBarColor === 'function') tg.setBottomBarColor('#090d14'); } catch (_) {}
-      syncViewportHeight();
+
       setTimeout(() => {
-        syncViewportHeight();
+        enterFull();
         map.invalidateSize(false);
-      }, 120);
+      }, 160);
+
       if (typeof tg.onEvent === 'function') {
-        tg.onEvent('viewportChanged', () => {
-          syncViewportHeight();
-          map.invalidateSize(false);
-        });
+        const refreshSize = () => map.invalidateSize(false);
+        tg.onEvent('viewportChanged', refreshSize);
+        tg.onEvent('safeAreaChanged', refreshSize);
+        tg.onEvent('contentSafeAreaChanged', refreshSize);
+        tg.onEvent('fullscreenChanged', () => setTimeout(refreshSize, 60));
         tg.onEvent('activated', () => {
-          syncViewportHeight();
-          map.invalidateSize(false);
+          enterFull();
+          refreshSize();
           if (Date.now() - state.lastSyncTs > 30000) scheduleWakeSync(500);
-        });
-        tg.onEvent('fullscreenChanged', () => {
-          setTimeout(() => {
-            syncViewportHeight();
-            map.invalidateSize(false);
-          }, 80);
         });
       }
     } catch (_) {}
@@ -3071,9 +2997,11 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
     if (!isInsideTelegramEnv()) return;
     postTgRaw('web_app_ready');
     postTgRaw('web_app_expand');
+    postTgRaw('web_app_request_fullscreen');
     postTgRaw('web_app_setup_swipe_behavior', { allow_vertical_swipe: false });
     postTgRaw('web_app_set_header_color', { color: '#090d14' });
     postTgRaw('web_app_set_background_color', { color: '#090d14' });
+    postTgRaw('web_app_set_bottom_bar_color', { color: '#090d14' });
 
     if (window.Telegram && window.Telegram.WebApp) {
       bindTelegramSdk();
@@ -3109,7 +3037,6 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
 
   /* ================= BOOT ================= */
   initTelegramMiniApp();
-  syncViewportHeight();
   applyMapTheme();
   applyAnaCollapse();
   hydrateMessages();
@@ -3122,5 +3049,6 @@ main{display:grid;flex:1;min-height:0;gap:6px;grid-template-columns:1fr}
   }, 30000);
 })();
 </script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a63ca30b2fef4e6e',t:'MTc5NjIzODY4MA=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a63ca30b2fef4e6e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script><script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"1954b47c125f43f8b4338b3c4f804e4f","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
