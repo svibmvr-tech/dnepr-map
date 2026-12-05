@@ -1308,7 +1308,7 @@ button:active{transform:scale(.95)}
   ];
 
   const DNIPRO_CENTER = [48.4647, 35.032];
-  const DNIPRO_BOUNDS = [[48.388, 34.824], [48.541, 35.142]];
+  const DNIPRO_BOUNDS = [[48.375, 34.820], [48.548, 35.150]];
   const MAX_CACHED_MESSAGES = 420;
   const MAX_CACHE_AGE_MS = 26 * 3600 * 1000;
   const MSG_SCHEMA_VER = 4;
@@ -2012,11 +2012,11 @@ button:active{transform:scale(.95)}
 
   const map = L.map('map', {
     center: DNIPRO_CENTER,
-    zoom: 13,
-    minZoom: 12.5,
+    zoom: 12,
+    minZoom: 11,
     maxZoom: 19,
-    zoomSnap: 0.5,
-    zoomDelta: 0.5,
+    zoomSnap: 0.25,
+    zoomDelta: 1,
     maxBounds: DNIPRO_LATLNG_BOUNDS,
     maxBoundsViscosity: 1.0,
     bounceAtZoomLimits: false,
@@ -2025,22 +2025,15 @@ button:active{transform:scale(.95)}
     preferCanvas: true
   });
 
-  function enforceCityLock() {
-    const minZ = Math.max(12.5, map.getBoundsZoom(DNIPRO_LATLNG_BOUNDS, true));
-    map.setMinZoom(minZ);
-    if (map.getZoom() < minZ) {
-      map.setZoom(minZ, { animate: false });
-    }
-    map.panInsideBounds(DNIPRO_LATLNG_BOUNDS, { animate: false });
-  }
-
   let baseTileLayer = null;
 
   function mountTileLayer() {
     if (baseTileLayer) map.removeLayer(baseTileLayer);
     baseTileLayer = L.tileLayer(PRIMARY_TILE_URL, {
       subdomains: ['a', 'b', 'c'],
+      minZoom: 11,
       maxZoom: 19,
+      minNativeZoom: 12,
       maxNativeZoom: 19,
       keepBuffer: 3
     });
@@ -2054,7 +2047,7 @@ button:active{transform:scale(.95)}
         tile._fb = attempt;
         const tpl = BACKUP_TILE_URLS[attempt - 1];
         const maxZ = attempt === 2 ? 18 : 19;
-        const z = Math.min(coords.z, maxZ);
+        const z = Math.max(12, Math.min(coords.z, maxZ));
         const scale = coords.z > z ? (1 << (coords.z - z)) : 1;
         const x = Math.floor(coords.x / scale);
         const y = Math.floor(coords.y / scale);
@@ -2815,10 +2808,7 @@ button:active{transform:scale(.95)}
     dom.tabFeed.classList.toggle('active', !isMap);
     dom.mapTools.classList.toggle('hide', !isMap);
     dom.paneFeed.classList.toggle('show', !isMap);
-    if (isMap) {
-      map.invalidateSize(false);
-      enforceCityLock();
-    }
+    if (isMap) map.invalidateSize(false);
   }
 
   function openSettings() {
@@ -2874,22 +2864,67 @@ button:active{transform:scale(.95)}
     refreshChannels();
   });
 
-  dom.mZoomIn.addEventListener('click', () => map.zoomIn());
-  dom.mZoomOut.addEventListener('click', () => map.zoomOut());
-  dom.mFit.addEventListener('click', () => {
+  let fitShowAllNext = false;
+
+  function centerOnMarkers() {
     const ids = Object.keys(renderedMarkers);
-    const minZ = map.getMinZoom() || 12.5;
+    const statusRect = dom.statusBar.getBoundingClientRect();
+    const topPad = Math.max(88, Math.round((statusRect && statusRect.bottom ? statusRect.bottom : 76) + 22));
+    const padTL = [18, topPad];
+    const padBR = [50, 28];
+
     if (!ids.length) {
-      map.flyTo(DNIPRO_CENTER, Math.max(minZ, 13), { duration: 0.35 });
+      map.flyTo(DNIPRO_CENTER, 12, { duration: 0.35 });
       return;
     }
-    const bounds = L.latLngBounds(ids.map((id) => {
-      const p = renderedMarkers[id].point;
-      return [p.dispLat, p.dispLon];
-    }));
-    const targetZ = Math.max(minZ, Math.min(15, map.getBoundsZoom(bounds.pad(0.18), false)));
-    map.flyTo(bounds.getCenter(), targetZ, { duration: 0.4 });
-  });
+
+    const pts = ids.map((id) => renderedMarkers[id].point);
+    if (pts.length === 1) {
+      const sb = L.latLngBounds([[pts[0].dispLat, pts[0].dispLon], [pts[0].dispLat, pts[0].dispLon]]);
+      map.flyToBounds(sb, { paddingTopLeft: padTL, paddingBottomRight: padBR, maxZoom: 14.5, duration: 0.4 });
+      return;
+    }
+
+    let targetPts = pts;
+    if (pts.length >= 4) {
+      const sLat = pts.map((p) => p.dispLat).sort((a, b) => a - b);
+      const sLon = pts.map((p) => p.dispLon).sort((a, b) => a - b);
+      const mid = Math.floor(pts.length / 2);
+      const medLat = pts.length % 2 ? sLat[mid] : (sLat[mid - 1] + sLat[mid]) / 2;
+      const medLon = pts.length % 2 ? sLon[mid] : (sLon[mid - 1] + sLon[mid]) / 2;
+
+      const byDist = pts
+        .map((p) => ({ p, d: distanceMeters(medLat, medLon, p.dispLat, p.dispLon) }))
+        .sort((a, b) => a.d - b.d);
+
+      const keepCount = Math.max(3, Math.ceil(pts.length * 0.8));
+      const coreMaxDist = byDist[keepCount - 1].d;
+      const fullMaxDist = byDist[byDist.length - 1].d;
+
+      if (fullMaxDist > 4500 && coreMaxDist < fullMaxDist * 0.65) {
+        if (!fitShowAllNext) {
+          targetPts = byDist.slice(0, keepCount).map((x) => x.p);
+        }
+        fitShowAllNext = !fitShowAllNext;
+      } else {
+        fitShowAllNext = false;
+      }
+    } else {
+      fitShowAllNext = false;
+    }
+
+    const bounds = L.latLngBounds(targetPts.map((p) => [p.dispLat, p.dispLon]));
+    map.flyToBounds(bounds, {
+      paddingTopLeft: padTL,
+      paddingBottomRight: padBR,
+      maxZoom: 14.5,
+      duration: 0.4
+    });
+  }
+
+  dom.mZoomIn.addEventListener('click', () => map.zoomIn(1));
+  dom.mZoomOut.addEventListener('click', () => map.zoomOut(1));
+  dom.mFit.addEventListener('click', centerOnMarkers);
   dom.mTheme.addEventListener('click', () => {
     state.settings.darkMap = !state.settings.darkMap;
     persistSettings();
@@ -2940,7 +2975,6 @@ button:active{transform:scale(.95)}
   });
   window.addEventListener('resize', () => {
     map.invalidateSize(false);
-    enforceCityLock();
   });
 
   /* ================= TELEGRAM FULLSCREEN MINI APP BRIDGE ================= */
@@ -3000,14 +3034,10 @@ button:active{transform:scale(.95)}
       setTimeout(() => {
         enterFull();
         map.invalidateSize(false);
-        enforceCityLock();
       }, 160);
 
       if (typeof tg.onEvent === 'function') {
-        const refreshSize = () => {
-          map.invalidateSize(false);
-          enforceCityLock();
-        };
+        const refreshSize = () => map.invalidateSize(false);
         tg.onEvent('viewportChanged', refreshSize);
         tg.onEvent('safeAreaChanged', refreshSize);
         tg.onEvent('contentSafeAreaChanged', refreshSize);
@@ -3065,7 +3095,6 @@ button:active{transform:scale(.95)}
 
   /* ================= BOOT ================= */
   initTelegramMiniApp();
-  enforceCityLock();
   applyMapTheme();
   applyAnaCollapse();
   hydrateMessages();
