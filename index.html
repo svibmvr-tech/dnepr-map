@@ -1160,7 +1160,10 @@ window.BUNDLE = {"gazetteer":[{"n":"Артёма","k":"s","p":[48.45142,35.03582
   const MAP_SW = [48.315, 34.700];
   const MAP_NE = [48.610, 35.400];
   const BASE_MIN_ZOOM = 12;          /* стартовый (домашний) зум */
-  const MIN_ZOOM = 10.5;             /* можно свободно отдалиться — видны все метки */
+  /* Меньше 11 не даём: на 11 весь город с левобережьем влезает в экран телефона,
+     а 10.5 показывал уже Запорожье/Павлоград и тянул лишние тайлы. */
+  /* 11.5: на телефоне видно весь Днепр с левобережьем, но не Запорожье/Павлоград */
+  const MIN_ZOOM = 11.5;
   const MAX_ZOOM = 19;
 
   /* Лимиты кэша и свежести */
@@ -2663,14 +2666,30 @@ window.BUNDLE = {"gazetteer":[{"n":"Артёма","k":"s","p":[48.45142,35.03582
   }
 
   /* Куда можно увести центр карты: заметно больше города, но не в другой регион */
-  const CENTER_LIMITS = L.latLngBounds([48.10, 34.45], [48.83, 35.65]);
+  /* --- Границы карты: три концентрических рамки -------------------------------
+     CITY  — где реально бывают метки (валидация координат);
+     TILE  — на что разрешено смотреть (тайлы вне неё не грузятся вовсе);
+     CLAMP — куда можно увести центр, чтобы кромка экрана не уходила в чужие районы. */
+  const MAP_BOX = L.latLngBounds([48.180, 34.620], [48.820, 35.500]);   /* = TILE */
+  /* Центр гуляет только внутри города: даже у самой кромки все метки Днепра остаются
+     в кадре (при мин. зуме экран шире этой рамки — видно город, а не соседние области) */
+  const CLAMP = L.latLngBounds([48.402, 35.008], [48.508, 35.112]);
+  const CLAMP_EPS = 0.0015;             /* ~170 м: мелочь не дёргаем */
 
   function softClampCenter(animate) {
     if (!map) return false;
+    /* Открыт попап — карту не зажимаем, иначе описание не поднять из-под меню.
+       Важно: map._popup остаётся в памяти и после закрытия, поэтому спрашиваем isOpen(). */
+    try {
+      const pop = map._popup;
+      if (pop && typeof pop.isOpen === 'function' ? pop.isOpen() : !!pop) return false;
+    } catch (_) {}
     const c = map.getCenter();
-    if (CENTER_LIMITS.contains(c)) return false;
-    const lat = clamp(c.lat, CENTER_LIMITS.getSouth(), CENTER_LIMITS.getNorth());
-    const lng = clamp(c.lng, CENTER_LIMITS.getWest(), CENTER_LIMITS.getEast());
+    const lat = clamp(c.lat, CLAMP.getSouth(), CLAMP.getNorth());
+    const lng = clamp(c.lng, CLAMP.getWest(), CLAMP.getEast());
+    if (Math.abs(c.lat - lat) < CLAMP_EPS && Math.abs(c.lng - lng) < CLAMP_EPS) return false;
+    /* Возврат идемпотентен: после panTo центр уже внутри рамки → следующее
+       событие moveend ничего не делает, рекурсии нет. */
     try { map.panTo([lat, lng], { animate: !!animate, duration: 0.2 }); }
     catch (_) { map.setView([lat, lng], map.getZoom(), { animate: false }); }
     return true;
@@ -2678,7 +2697,11 @@ window.BUNDLE = {"gazetteer":[{"n":"Артёма","k":"s","p":[48.45142,35.03582
 
   function syncCityViewportLock() {
     if (!map) return;
-    if (map.getZoom() < MIN_ZOOM) map.setZoom(MIN_ZOOM, { animate: false });
+    /* Нельзя отдалиться так, чтобы в кадр попали другие регионы: минимальный зум
+       поднимается до «вписать MAP_BOX целиком». */
+    let need = MIN_ZOOM;
+    try { need = Math.max(MIN_ZOOM, map.getBoundsZoom(MAP_BOX, false)); } catch (_) {}
+    if (Number.isFinite(need) && map.getZoom() < need) map.setZoom(need, { animate: false });
     softClampCenter(false);
   }
 
@@ -2689,7 +2712,22 @@ window.BUNDLE = {"gazetteer":[{"n":"Артёма","k":"s","p":[48.45142,35.03582
     if (baseTileLayer) map.removeLayer(baseTileLayer);
     /* bounds не ограничиваем: при отдалении карта остаётся живой на всём экране
        (включая левый берег и запас сверху), без серых полей по краям */
-    baseTileLayer = L.tileLayer(PRIMARY_TILE_URL, { maxZoom: MAX_ZOOM, keepBuffer: 2, crossOrigin: true });
+    baseTileLayer = L.tileLayer(PRIMARY_TILE_URL, {
+      minZoom: MIN_ZOOM,
+      maxZoom: MAX_ZOOM,
+      maxNativeZoom: 19,
+      /* только зона Днепра с запасом: за её пределами тайлы не запрашиваются вовсе */
+      bounds: MAP_BOX,
+      keepBuffer: 1,                 /* было 2 → в 1.6 раза меньше тайлов в памяти */
+      zoomOffset: 0,
+      detectRetina: false,           /* не тянем 2× тайлы на Retina: вдвое меньше трафика */
+      tileSize: 256,
+      zoomReverse: false,
+      updateWhenIdle: true,          /* в WebView не грузим тайлы посреди жеста — нет фризов */
+      updateWhenZooming: false,
+      fadeAnimation: false,          /* без «мигания» при пан/зуме на слабых телефонах */
+      crossOrigin: true
+    });
     baseTileLayer.on('tileerror', (e) => {
       const tile = e && e.tile;
       const coords = e && e.coords;
@@ -2737,14 +2775,25 @@ window.BUNDLE = {"gazetteer":[{"n":"Артёма","k":"s","p":[48.45142,35.03582
   };
 
   let viewSaveTimer = null;
+  /* Пока карту тащат пальцем — маркеры не пересобираем: в Telegram WebView это давало
+     подёргивания. Пересборка — один раз после остановки (moveend), не чаще 120 мс. */
+  let dragRenderTimer = null;
+  map.on('movestart zoomstart', () => {
+    if (dragRenderTimer) { clearTimeout(dragRenderTimer); dragRenderTimer = null; }
+  });
   map.on('moveend zoomend', () => {
     softClampCenter(false);
+    if (dragRenderTimer) clearTimeout(dragRenderTimer);
+    dragRenderTimer = setTimeout(() => {
+      dragRenderTimer = null;
+      if (!map._animatingZoom) renderMapAndCounters(computeActivePoints(Date.now()));
+    }, 120);
     if (viewSaveTimer) return;
     viewSaveTimer = setTimeout(() => {
       viewSaveTimer = null;
       const c = map.getCenter();
       saveJson(VIEW_KEY, { center: [c.lat, c.lng], zoom: map.getZoom() });
-    }, 400);
+    }, 700);
   });
   syncCityViewportLock();
 
@@ -4763,9 +4812,11 @@ window.BUNDLE = {"gazetteer":[{"n":"Артёма","k":"s","p":[48.45142,35.03582
     ensurePopupVisible,
     hudInsetPx,
     softClampCenter,
-    CENTER_LIMITS,
+    get MAP_BOX_LIMITS() { return MAP_BOX; },
     fitCityInView,
     CITY_BOUNDS,
+    MAP_BOX,
+    getClamp: () => CLAMP,
     MAP_BOUNDS: BOUNDS,
     map,
     L,
