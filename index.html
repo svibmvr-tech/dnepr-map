@@ -2114,7 +2114,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     const isChatSource = Boolean(m.isChat) || String(chSlug).toLowerCase() === CHAT_SOURCE_SLUG.toLowerCase() ||
       origSourceSlug.toLowerCase() === CHAT_SOURCE_SLUG.toLowerCase();
     let text = '';
-    let safeTs = Date.now();
+    let safeTs = 0;
     let msgUrl = '';
 
     const out = (status, reason, locations, textOverride) => ({
@@ -2166,7 +2166,11 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
 
     text = stripChannelBoilerplate(rawText);
     if (!text) return out('skip', 'Пусто', []);
-    safeTs = Math.min(Number(m.ts) || Date.now(), Date.now() + 60000);
+    const rawTs = Number(m.ts);
+    safeTs = rawTs > 1e11 ? rawTs : (rawTs > 1e9 ? rawTs * 1000 : 0);
+    if (!Number.isFinite(safeTs) || safeTs <= 0 || safeTs > Date.now() + 5 * 60 * 1000) {
+      return out('skip', 'Время не подтверждено', []);
+    }
     const plainFull = normPlainWords(text);
     const hasHardBullet = HARD_BULLET_RE.test(text);
     const useStrictChat = isChatSource && state.settings.chatStrictFilter !== false;
@@ -2355,7 +2359,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     darkMap: srcSet.darkMap === true,
     anaCollapsed: srcSet.anaCollapsed === true
   };
-  if (!loadedSettings.channels.length) loadedSettings.channels = DEFAULT_SETTINGS.channels.slice();
 
   const savedUi = loadJson(STORAGE_UI, null) || {};
   const savedBotState = loadJson(STORAGE_BOT_STATE, null) || {};
@@ -4596,7 +4599,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
 
       const chatEnabled = Boolean(state.settings.enableAgendaChat);
       const botTokenAtStart = String(state.settings.botToken || '').trim();
-      const channels = sanitizeChannels(state.settings.channels, chatEnabled);
+      const channels = sanitizeChannels(state.settings.channels, true);
       const startSourceIndex = channels.length ? (state.sourceCursor % channels.length) : 0;
       const pollChannels = channels.length
         ? channels.slice(startSourceIndex).concat(channels.slice(0, startSourceIndex))
@@ -4828,24 +4831,44 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   function saveSettings() {
     syncSettingsUiState();
     const nextChannels = sanitizeChannels(dom.setChannels.value.split(','), true);
-    state.settings.channels = nextChannels.length ? nextChannels : DEFAULT_SETTINGS.channels.slice();
-    state.settings.enableAgendaChat = draftEnableChat;
-    if (dom.setBotChatId) state.settings.botChatId = dom.setBotChatId.value.trim() || DEFAULT_SETTINGS.botChatId;
+    const nextEnableChat = draftEnableChat;
+    const nextBotChatId = dom.setBotChatId ? (dom.setBotChatId.value.trim() || DEFAULT_SETTINGS.botChatId) : state.settings.botChatId;
     const tokenVal = dom.setBotToken ? dom.setBotToken.value.trim() : '';
+    const rawBridge = dom.setBridgeUrl ? dom.setBridgeUrl.value.trim() : state.settings.bridgeUrl;
+
+    /* Проверяем все значения до изменения состояния: при ошибке не оставляем
+       частично применённые настройки в памяти. */
     if (tokenVal && !BOT_TOKEN_RE.test(tokenVal)) {
       showDiagMessage('⚠ Bot Token не сохранён: неверный формат (нужно 123456789:AAH...).', 'warn');
       return;
     }
-    if (tokenVal !== state.settings.botToken) state.botOffset = 0;
-    state.settings.botToken = tokenVal;
-    if (dom.setBridgeUrl) {
-      const rawBridge = dom.setBridgeUrl.value.trim();
-      if (rawBridge && !/^(?:https?:\/\/|@|gist:)/i.test(rawBridge) && !/^[\w.-]+\.[a-z]{2,}(?:[/?].*)?$/i.test(rawBridge)) {
-        showDiagMessage('⚠ Мост не сохранён: нужен https://… или @канал.', 'warn');
+    if (rawBridge) {
+      const looksLikeEndpoint = /^(?:https?:\/\/|@|gist:)/i.test(rawBridge) || /^[\w.-]+\.[a-z]{2,}(?:[/?].*)?$/i.test(rawBridge);
+      if (!looksLikeEndpoint) {
+        showDiagMessage('⚠ Мост не сохранён: нужен HTTPS-адрес, gist:… или @канал.', 'warn');
         return;
       }
-      state.settings.bridgeUrl = rawBridge;
+      if (/^https?:\/\//i.test(rawBridge)) {
+        try {
+          const bridgeUrl = new URL(rawBridge);
+          const localHttp = bridgeUrl.protocol === 'http:' && /^(?:localhost|127\.0\.0\.1)$/i.test(bridgeUrl.hostname);
+          if (bridgeUrl.username || bridgeUrl.password || (bridgeUrl.protocol !== 'https:' && !localHttp)) {
+            showDiagMessage('⚠ Для моста нужен HTTPS без логина/пароля в URL (HTTP допускается только для localhost).', 'warn');
+            return;
+          }
+        } catch (_) {
+          showDiagMessage('⚠ Некорректный URL моста.', 'warn');
+          return;
+        }
+      }
     }
+
+    state.settings.channels = nextChannels;
+    state.settings.enableAgendaChat = nextEnableChat;
+    state.settings.botChatId = nextBotChatId;
+    if (tokenVal !== state.settings.botToken) state.botOffset = 0;
+    state.settings.botToken = tokenVal;
+    state.settings.bridgeUrl = rawBridge;
     if (dom.setChatInterval) state.settings.chatIntervalSec = clamp(Number(dom.setChatInterval.value) || 75, MIN_CHAT_INTERVAL_SEC, 600);
     if (dom.setChatBatch) state.settings.chatBatchLimit = clamp(Number(dom.setChatBatch.value) || 50, 10, 100);
     const prevStrict = state.settings.chatStrictFilter;
