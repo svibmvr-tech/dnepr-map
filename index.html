@@ -190,6 +190,22 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
   filter:invert(100%) hue-rotate(180deg) brightness(93%) contrast(92%) saturate(80%);
 }
 .leaflet-control-attribution{display:none!important}
+.map-attribution{
+  position:fixed;
+  right:calc(var(--safe-r) + 4px);
+  bottom:calc(var(--safe-b) + 3px);
+  z-index:750;
+  padding:2px 5px;
+  border:1px solid rgba(120,130,145,.28);
+  border-radius:4px;
+  background:rgba(12,17,27,.76);
+  color:#f3f4f6;
+  font-size:10px;
+  line-height:1.3;
+  text-shadow:0 1px 1px rgba(0,0,0,.45);
+  pointer-events:auto;
+}
+.map-attribution a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .leaflet-interactive:focus{outline:none}
 .leaflet-interactive:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
 
@@ -296,7 +312,6 @@ body.theme-dark .topbar{
   backdrop-filter:blur(8px);
 }
 .status.hide{display:none}
-.help-card{transition:opacity .2s ease}
 .status-dot{
   width:6px;
   height:6px;
@@ -310,27 +325,6 @@ body.theme-dark .topbar{
 .status.err{color:#fecdd3}
 .status.err .status-dot{background:#ef4444}
 #statusText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
-
-/* Help card (first run only) */
-.help-card{
-  pointer-events:auto;
-  display:none;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  padding:7px 10px;
-  border-radius:10px;
-  background:var(--surf-glass);
-  box-shadow:0 2px 10px rgba(0,0,0,.16);
-  border:1px solid var(--line);
-  font-size:11.5px;
-  color:var(--ink-2);
-  -webkit-backdrop-filter:blur(10px);
-  backdrop-filter:blur(10px);
-}
-.help-card.show{display:flex}
-.help-card b{color:var(--ink)}
-.help-x{color:var(--muted);font-size:13px;padding:2px 4px;flex-shrink:0}
 
 /* Markers */
 .fd-marker{
@@ -812,6 +806,7 @@ a.src-name{color:var(--sky);text-decoration:none}
 body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf8}
 .sh-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .sh-head h3{margin:0;font-size:15px;font-weight:800}
+.app-version{margin-left:5px;color:var(--muted);font-size:10px;font-weight:600}
 .sh-x{
   width:28px;
   height:28px;
@@ -968,6 +963,7 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
 @media(min-width:1024px){
   .seg{display:none}
   #map{right:390px;width:auto}
+  .map-attribution{right:398px}
   .hud-top{left:auto;right:400px;align-items:flex-end;max-width:calc(100vw - 416px)}
   .hud-top .status{max-width:100%}
   .pane-feed{
@@ -984,6 +980,9 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
 </style>
 <body>
 <div id="map"></div>
+<div class="map-attribution" aria-label="Атрибуция карты">
+  Данные © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>
+</div>
 
 <div class="hud-top">
   <header class="topbar">
@@ -1012,10 +1011,6 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
     <span id="statusText">Загрузка сводок…</span>
   </div>
 
-  <div class="help-card" id="helpCard">
-    <span><b>Нажмите точку</b> — покажем источник. <b>Проведите</b> — двигайте карту.</span>
-    <button class="help-x" id="helpClose" type="button" aria-label="Скрыть подсказку">✕</button>
-  </div>
 </div>
 
 <aside class="pane-feed" id="paneFeed">
@@ -1045,7 +1040,7 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
 
 <div class="sheet" id="sheet" role="dialog" aria-label="Настройки источников" aria-modal="true">
   <div class="sh-head">
-    <h3>Настройки источников</h3>
+    <h3>Настройки <span class="app-version" id="appVersion">v18.1.0</span></h3>
     <button class="sh-x" id="setCloseTop" type="button" title="Закрыть" aria-label="Закрыть">✕</button>
   </div>
 
@@ -1053,44 +1048,40 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
     <div class="sh-sec-t"><span>Источники</span></div>
     <div class="src-chips" id="srcChips"></div>
     <label>Публичные каналы (через запятую)
-      <input id="setChannels" type="text" placeholder="dnepr_bez_tck, agendaDnepr, DniproPovestka" autocomplete="off" spellcheck="false" />
+      <input id="setChannels" type="text" autocomplete="off" spellcheck="false" />
     </label>
   </div>
 
   <div class="sh-sec" id="chatConfigBox">
     <div class="sh-sec-t">
-      <span>🔒 Закрытые чаты · без бана</span>
+      <span>🔒 Чаты аккаунта · чтение</span>
       <span id="chatModeBadge" style="color:var(--green-ink);font-weight:600"></span>
     </div>
 
     <div class="mode-pane">
-      <label>JSON-мост или @канал-зеркало
-        <input type="text" id="setBridgeUrl" placeholder="https://.../chat.json или @dneprmap_mirror" autocomplete="off" spellcheck="false" inputmode="url" />
+      <label>URL моста / @зеркало
+        <input type="text" id="setBridgeUrl" autocomplete="off" spellcheck="false" inputmode="url" />
       </label>
-      <p class="ab-note">Мост читает закрытые суперчаты основным аккаунтом <b>только на чтение</b>: без отправки сообщений, без вступлений, без отметок «прочитано» — риск бана 0%. Клиент делает обычный GET без заголовков (никакого OPTIONS-префлайта).</p>
     </div>
 
     <div class="mode-pane">
       <div class="grid-2">
-        <label>Telegram-бот
-          <input type="text" id="setBotUsername" placeholder="@dneprmap_bot" autocomplete="off" spellcheck="false" />
-        </label>
+        <div class="ab-note" style="align-self:end;padding:10px 0 12px">Бот · @dneprmap_bot</div>
         <label>ID чата / @приёмник
-          <input type="text" id="setBotChatId" placeholder="@agendaDneprchat, -1001234567890, ямы днепр погода" autocomplete="off" spellcheck="false" />
+          <input type="text" id="setBotChatId" autocomplete="off" spellcheck="false" />
         </label>
       </div>
-      <p class="ab-note">Через запятую можно указать несколько целей: <code>@канал</code>, числовой <code>-100…</code> и даже название закрытого чата (<code>ямы днепр погода</code>). Сообщения собираются из всех перечисленных чатов.</p>
-      <label>Bot Token от @BotFather (хранится только на этом устройстве)
+      <label>Токен @dneprmap_bot от @BotFather · хранится локально
         <div class="inp-wrap">
-          <input type="password" id="setBotToken" autocomplete="off" spellcheck="false" placeholder="123456789:AAH..." />
+          <input type="password" id="setBotToken" autocomplete="off" spellcheck="false" />
           <button type="button" class="eye-btn" id="btnToggleToken" title="Показать / скрыть токен" aria-label="Показать токен">👁</button>
         </div>
       </label>
     </div>
 
     <div class="grid-2">
-      <label>Пауза чата (с, ≥45)
-        <input type="number" id="setChatInterval" min="45" max="600" step="5" value="75" inputmode="numeric" />
+      <label>Пауза чата (с, ≥75)
+        <input type="number" id="setChatInterval" min="75" max="600" step="5" value="75" inputmode="numeric" />
       </label>
       <label>Лимит за запрос (10–100)
         <input type="number" id="setChatBatch" min="10" max="100" step="10" value="50" inputmode="numeric" />
@@ -1099,16 +1090,15 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
 
     <label class="chk-row">
       <input type="checkbox" id="setChatStrict" checked />
-      <span>Строгий анти-флуд: только БП / патруль / «чисто» с улицей</span>
+      <span>Фильтр сообщений по дорожным событиям</span>
     </label>
     <label class="chk-row">
       <input type="checkbox" id="setMirrorOnly" />
-      <span>Чистый мост: отбрасывать чужие репосты, отдавать только уникальные сообщения</span>
+      <span>Только уникальные сообщения моста</span>
     </label>
 
     <div class="diag-row">
-      <button type="button" class="diag-btn" id="btnTestChat">🔍 Проверить мост и бота</button>
-      <span style="font-size:10.5px;color:var(--muted)">стоп при 429 · пауза 75с</span>
+      <button type="button" class="diag-btn" id="btnTestChat">Проверить подключения</button>
     </div>
     <div class="diag-out" id="chatDiagOut"></div>
   </div>
@@ -1179,22 +1169,20 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
        дублей между источниками (точные + по репост-ссылкам).
      - Ноль сторонних CORS-прокси: источники читаются через собственный мост
        или читаемый транспорт, который реально работает (jina.ai), + Bot API.
-     - Rate-limiter, экспоненциальный backoff, Circuit Breaker на уровне
-       источника, тихий режим при document.hidden — защита от блокировок.
+     - Rate-limiter и поисточниковый экспоненциальный backoff, тихий режим
+       при document.hidden — снижение частоты повторных запросов.
      - Пакетная запись в localStorage (троттлинг), безопасный парсинг кэша,
        защита от «битого» localStorage и устаревших схем.
      - Меньше кода: убраны лишние панели, дубли кнопок, мёртвые ветки.
      ========================================================================= */
 
+  const APP_VERSION = '18.1.0';
   const STORAGE_SETTINGS = 'freednepr.settings.v18';
   const STORAGE_CACHE = 'freednepr.cache.v18';
   const STORAGE_BOT_STATE = 'freednepr.botstate.v18';
   const STORAGE_UI = 'freednepr.ui.v18';
   const VIEW_KEY = 'dnipro_view_v3';
   const CHAT_SOURCE_SLUG = 'agendaDneprchat';
-  const DEFAULT_BOT_USERNAME = '@dneprmap_bot';
-  /* Каналы, которые на 100% дублируют другие: больше не опрашиваем по умолчанию. */
-  const DUP_ONLY_SOURCES = ['pogoda_dnep'];
   const DEFAULT_BRIDGE_URL = 'https://dnipro-bridge.onrender.com/chat.json';
   const LEGACY_KEYS = [
     'freednepr.settings.v15', 'freednepr.cache.v15', 'freednepr.botstate.v15',
@@ -1247,6 +1235,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     'r.jina.ai': 14,
     't.me': 10,
     'api.telegram.org': 6,
+    'rsshub.app': 3,
     'dnipro-bridge.onrender.com': 4
   };
   const HOST_BUDGET_DEFAULT = 6;
@@ -1263,7 +1252,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   const DEFAULT_SETTINGS = {
     channels: ['dnepr_bez_tck', 'agendaDnepr', 'DniproPovestka'],
     enableAgendaChat: true,
-    botUsername: DEFAULT_BOT_USERNAME,
     botToken: '',
     botChatId: '@agendaDneprchat',
     bridgeUrl: DEFAULT_BRIDGE_URL,
@@ -1349,6 +1337,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       const ch = cleanChannelOrThread(raw[i]);
       if (!ch) continue;
       const low = ch.toLowerCase();
+      if (low === 'pogoda_dnep') continue;           /* дублирующий погодный источник убран из списка */
       if (isSupergroupSlug(low)) continue;           /* приватные суперчаты идут через мост */
       if (seen[low]) continue;
       seen[low] = true;
@@ -2099,7 +2088,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     const isChatSource = Boolean(m.isChat) || String(chSlug).toLowerCase() === CHAT_SOURCE_SLUG.toLowerCase() ||
       origSourceSlug.toLowerCase() === CHAT_SOURCE_SLUG.toLowerCase();
     let text = '';
-    let safeTs = Date.now();
+    let safeTs = 0;
     let msgUrl = '';
 
     const out = (status, reason, locations, textOverride) => ({
@@ -2151,7 +2140,11 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
 
     text = stripChannelBoilerplate(rawText);
     if (!text) return out('skip', 'Пусто', []);
-    safeTs = Math.min(Number(m.ts) || Date.now(), Date.now() + 60000);
+    const rawTs = Number(m.ts);
+    safeTs = rawTs > 1e11 ? rawTs : (rawTs > 1e9 ? rawTs * 1000 : 0);
+    if (!Number.isFinite(safeTs) || safeTs <= 0 || safeTs > Date.now() + 5 * 60 * 1000) {
+      return out('skip', 'Время не подтверждено', []);
+    }
     const plainFull = normPlainWords(text);
     const hasHardBullet = HARD_BULLET_RE.test(text);
     const useStrictChat = isChatSource && state.settings.chatStrictFilter !== false;
@@ -2328,7 +2321,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   const loadedSettings = {
     channels: sanitizeChannels(Array.isArray(srcSet.channels) ? srcSet.channels : DEFAULT_SETTINGS.channels, true),
     enableAgendaChat: typeof srcSet.enableAgendaChat === 'boolean' ? srcSet.enableAgendaChat : DEFAULT_SETTINGS.enableAgendaChat,
-    botUsername: String(srcSet.botUsername || DEFAULT_BOT_USERNAME).trim() || DEFAULT_BOT_USERNAME,
     botToken: String(srcSet.botToken || '').trim(),
     botChatId: String(srcSet.botChatId || DEFAULT_SETTINGS.botChatId).trim() || DEFAULT_SETTINGS.botChatId,
     mirrorOnly: srcSet.mirrorOnly === true,
@@ -2341,7 +2333,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     darkMap: srcSet.darkMap === true,
     anaCollapsed: srcSet.anaCollapsed === true
   };
-  if (!loadedSettings.channels.length) loadedSettings.channels = DEFAULT_SETTINGS.channels.slice();
 
   const savedUi = loadJson(STORAGE_UI, null) || {};
   const savedBotState = loadJson(STORAGE_BOT_STATE, null) || {};
@@ -2352,6 +2343,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     sourceStats: Object.create(null),     /* slug -> {ok, fail, lastOkTs, lastErr, status, count, msgs} */
     dupReport: { pairs: [], exactCount: 0, repostCount: 0, checked: 0, total: 0 },
     botOffset: Number(savedBotState.offset) || 0,
+    sourceCursor: Number(savedBotState.sourceCursor) || 0,
     bridgeSince: Number(savedBotState.bridgeSince) || 0,
     bridgeUrlLast: String(savedBotState.bridgeUrlLast || ''),
     bridgeUnjoined: [],
@@ -2375,8 +2367,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     retryTimer: null,
     wakeTimer: null,
     refreshTimer: null,
-    ageTimer: null,
-    helpDismissed: savedUi.helpDismissed === true
+    ageTimer: null
   };
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, Number(v) || lo)); }
@@ -2450,13 +2441,13 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   function persistSettings() { saveJson(STORAGE_SETTINGS, state.settings); }
   function persistUi() {
     saveJson(STORAGE_UI, {
-      showRed: state.showRed, showYellow: state.showYellow, showGreen: state.showGreen,
-      helpDismissed: state.helpDismissed
+      showRed: state.showRed, showYellow: state.showYellow, showGreen: state.showGreen
     });
   }
   function persistBotState() {
     saveJson(STORAGE_BOT_STATE, {
       offset: state.botOffset || 0,
+      sourceCursor: state.sourceCursor || 0,
       bridgeSince: state.bridgeSince || 0,
       bridgeUrlLast: state.bridgeUrlLast || '',
       cooldownUntil: state.chatCooldownUntil || 0
@@ -2711,6 +2702,10 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     const greenAll = Object.keys(clearedGreen).map((k) => clearedGreen[k]);
     for (let i = 0; i < greenAll.length; i++) {
       const gp = greenAll[i];
+      if (!isMessageSourceEnabled(gp.lastMsg)) {
+        delete clearedGreen[gp.locId];
+        continue;
+      }
       const age = (now - gp.lastTs) / 60000;
       /* зелёный живёт короче: «чисто» устаревает быстрее, чем «стоят» */
       if (age > Math.min(GREEN_TTL_MIN, (Number(state.settings.pointTtlHours) || 3.5) * 60)) {
@@ -2830,7 +2825,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
          иначе на узких экранах часть города остаётся за кадром. */
       let z = map.getBoundsZoom(CITY_BOUNDS, false, [10, 16]);
       if (!Number.isFinite(z)) z = BASE_MIN_ZOOM;
-      z = Math.min(z, Math.max(MIN_FIT_ZOOM, z));
+      z = Math.max(MIN_FIT_ZOOM, z);
       map.setView(CITY_BOUNDS.getCenter(), z, { animate: !!animate });
       /* сверху освобождаем место под меню: сдвигаем вид, а не масштаб */
       if (pad > 20) {
@@ -2968,14 +2963,13 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     cntGreen: el('cntGreen'),
     cntRed: el('cntRed'), cntYellow: el('cntYellow'),
     cRefresh: el('cRefresh'), cTheme: el('cTheme'), cGear: el('cGear'),
-    statusBar: el('statusBar'), statusText: el('statusText'),
-    helpCard: el('helpCard'), helpClose: el('helpClose'),
+    statusBar: el('statusBar'), statusText: el('statusText'), appVersion: el('appVersion'),
     feedFilters: el('feedFilters'), anaToggleRow: el('anaToggleRow'),
     anaRiskBadge: el('anaRiskBadge'), anaChev: el('anaChev'), anaBody: el('anaBody'),
     feedList: el('feedList'), scrim: el('scrim'), sheet: el('sheet'),
     srcChips: el('srcChips'), setChannels: el('setChannels'),
     chatConfigBox: el('chatConfigBox'), chatModeBadge: el('chatModeBadge'),
-    setBotUsername: el('setBotUsername'), setBotChatId: el('setBotChatId'),
+    setBotChatId: el('setBotChatId'),
     setBotToken: el('setBotToken'), btnToggleToken: el('btnToggleToken'),
     setBridgeUrl: el('setBridgeUrl'), setChatInterval: el('setChatInterval'),
     setChatBatch: el('setChatBatch'), setChatStrict: el('setChatStrict'),
@@ -2984,6 +2978,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     setSave: el('setSave'), setWipe: el('setWipe'), setClose: el('setClose'), setCloseTop: el('setCloseTop'),
     setMirrorOnly: el('setMirrorOnly')
   };
+  if (dom.appVersion) dom.appVersion.textContent = 'v' + APP_VERSION;
 
   let viewSaveTimer = null;
   /* Пока карту тащат пальцем — маркеры не пересобираем: в Telegram WebView это давало
@@ -3241,7 +3236,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     }
   }
 
-  /* Попап открыт, но заголовок под меню (высокий HUD/подсказка) — доводим карту сами */
+  /* Попап открыт, но заголовок под меню — корректируем вид карты */
   function ensurePopupVisible() {
     const pop = document.querySelector('.leaflet-popup');
     if (!pop) return;
@@ -3258,8 +3253,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   }
   let popupFixTimer = null;
   map.on('popupopen', () => {
-    /* подсказка «Нажмите точку…» перекрывала заголовок попапа — убираем её сразу */
-    try { hideHelp(true); } catch (_) {}
     /* своё авто-панорамирование Leaflet идёт ~250 мс: проверяем до и после */
     setTimeout(ensurePopupVisible, 30);
     if (popupFixTimer) clearTimeout(popupFixTimer);
@@ -3289,20 +3282,26 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     dnepr_bez_tck: 'Днепр без ТЦК',
     agendadnepr: 'Где повестки Днепр?',
     dnipropovestka: 'Днепр Повестка',
-    pogoda_dnep: 'Повестки Днепр (погода)',
     dneprpovestkitsk: 'Днепр Повестки Ямы Тучи'
   };
 
   function sourceLabel(slug) {
-    const low = String(slug || '').toLowerCase();
+    const raw = String(slug || '');
+    const low = raw.toLowerCase();
     if (!low) return '—';
     if (low === CHAT_SOURCE_SLUG.toLowerCase()) return '🔒 ' + CHAT_SOURCE_SLUG;
-    return CHANNEL_LABELS[low] || slug;
+    if (low === 'dnepr_chat2') return 'Днепр чат 2';
+    if (low.indexOf('private:') === 0) {
+      const title = raw.slice(8);
+      if (title.indexOf('ямы днепр погода') !== -1) return 'Ямы Днепр погода';
+      return title.replace(/\b\p{L}/gu, (c) => c.toUpperCase());
+    }
+    return CHANNEL_LABELS[low] || raw;
   }
 
   function tgLinkForSlug(slug) {
     const low = String(slug || '').toLowerCase();
-    if (!low || isSupergroupSlug(low)) return '';
+    if (!low || low.indexOf('private:') === 0 || isSupergroupSlug(low)) return '';
     if (low.indexOf('/') !== -1) return 'https://t.me/' + low;
     return 'https://t.me/' + slug;
   }
@@ -3323,7 +3322,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   function statFor(slug) {
     const k = String(slug || '').toLowerCase();
     if (!state.sourceStats[k]) {
-      state.sourceStats[k] = { ok: 0, fail: 0, lastOkTs: 0, lastErr: 0, status: 'idle', count: 0, points: 0, lastTs: 0 };
+      state.sourceStats[k] = { ok: 0, fail: 0, failureStreak: 0, nextRetryTs: 0, lastOkTs: 0, lastErr: 0, status: 'idle', count: 0, points: 0, lastTs: 0 };
     }
     return state.sourceStats[k];
   }
@@ -3333,14 +3332,23 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     if (ok) {
       s.ok++;
       s.lastOkTs = now;
+      s.failureStreak = 0;
+      s.nextRetryTs = 0;
       s.status = 'ok';
       s.lastCode = '';
     } else {
       s.fail++;
+      s.failureStreak = (s.failureStreak || 0) + 1;
       s.lastErr = now;
       s.lastCode = code || '';
-      if (code === 'missing') s.status = 'off';
-      else s.status = s.ok > 0 ? 'warn' : 'err';
+      if (code === 'missing') {
+        s.status = 'off';
+        s.nextRetryTs = now + 6 * 3600 * 1000;
+      } else {
+        const delay = BACKOFF_STEPS_MS[Math.min(s.failureStreak - 1, BACKOFF_STEPS_MS.length - 1)];
+        s.nextRetryTs = now + delay;
+        s.status = s.ok > 0 ? 'warn' : 'err';
+      }
     }
   }
 
@@ -3350,6 +3358,30 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       .replace(/[^\p{L}\d\s]/gu, ' ')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  /* У моста есть два формата имён: @username с примечанием о ветках и
+     закрытое название в кавычках. Приводим их к тем же ключам, что и сообщения,
+     чтобы в аналитике конкретные чаты показывались с корректным нулём/счётчиком. */
+  function bridgeSourceIdentity(value, isPrivate) {
+    const raw = String(value || '').trim();
+    if (!raw) return null;
+    const userMatch = raw.match(/@([A-Za-z0-9_]{4,32})/);
+    if (userMatch && !isPrivate) {
+      return { key: userMatch[1].toLowerCase(), label: '@' + userMatch[1] };
+    }
+    if (!isPrivate && /^[A-Za-z0-9_]{4,32}$/.test(raw)) {
+      return { key: raw.toLowerCase(), label: '@' + raw };
+    }
+    const quoted = raw.match(/[«"]([^»"]+)[»"]/);
+    const title = (quoted ? quoted[1] : raw)
+      .replace(/^🔒\s*/, '')
+      .replace(/\s*\(ветки:.*$/i, '')
+      .replace(/\s*\(-?\d+\)\s*$/, '')
+      .trim();
+    if (!title) return null;
+    const normalized = normText(title);
+    return normalized ? { key: 'private:' + normalized, label: title } : null;
   }
 
   /* Детектор дублей: (1) точные копии текста между разными источниками,
@@ -3367,7 +3399,8 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     for (let i = 0; i < state.messages.length; i++) {
       const m = state.messages[i];
       if (!m || m.ts < cutoff) continue;
-      const slug = String(m.channel || '').toLowerCase() || '—';
+      const identity = bridgeSourceIdentity(m.channel, m.isPrivateChat);
+      const slug = identity ? identity.key : (String(m.channel || '').toLowerCase() || '—');
       bySlugCount[slug] = (bySlugCount[slug] || 0) + 1;
       bySlugLastTs[slug] = Math.max(bySlugLastTs[slug] || 0, m.ts);
       if (Array.isArray(m.locations) && m.locations.length) bySlugPoints[slug] = (bySlugPoints[slug] || 0) + 1;
@@ -3437,7 +3470,8 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     if (state.settings.enableAgendaChat) {
       if (allSlugs.indexOf(CHAT_SOURCE_SLUG.toLowerCase()) === -1) allSlugs.push(CHAT_SOURCE_SLUG.toLowerCase());
       for (let i = 0; i < state.bridgeChatsResolved.length && allSlugs.length < ANALYTICS_CHANNELS_LIMIT; i++) {
-        const s = String(state.bridgeChatsResolved[i] || '').replace(/^@/, '').toLowerCase();
+        const identity = bridgeSourceIdentity(state.bridgeChatsResolved[i], false);
+        const s = identity && identity.key;
         if (s && s !== CHAT_SOURCE_SLUG.toLowerCase() && allSlugs.indexOf(s) === -1) allSlugs.push(s);
       }
     }
@@ -3449,11 +3483,11 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
 
     let maxCount = 1;
     /* Неподключённые цели моста не показываем как «источники» — они и есть причина «idle» */
-    const unjoinedLow = state.bridgeUnjoined.map((x) => String(x || '').toLowerCase());
-    allSlugs = allSlugs.filter((sl) => {
-      const low = String(sl).toLowerCase();
-      return !unjoinedLow.some((u) => u && (low === u || u.indexOf(low) === 0 || low.indexOf(u) === 0));
+    const unjoinedKeys = state.bridgeUnjoined.map((x) => {
+      const identity = bridgeSourceIdentity(x, false);
+      return identity ? identity.key : String(x || '').toLowerCase();
     });
+    allSlugs = allSlugs.filter((sl) => unjoinedKeys.indexOf(String(sl).toLowerCase()) === -1);
     if (!allSlugs.length) allSlugs.push(...enabledSlugsForAnalytics());
 
     for (let i = 0; i < allSlugs.length; i++) maxCount = Math.max(maxCount, rep.bySlugCount[allSlugs[i]] || 0);
@@ -3464,15 +3498,23 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       const cnt = rep.bySlugCount[slug] || 0;
       const pts = rep.bySlugPoints[slug] || 0;
       const lastTs = rep.bySlugLastTs[slug] || 0;
+      const bridgeManaged = state.settings.enableAgendaChat && Boolean(state.settings.bridgeUrl) &&
+        state.bridgeChatsResolved.some((c) => {
+          const identity = bridgeSourceIdentity(c, false);
+          return Boolean(identity && identity.key === slug);
+        });
       const enabled = state.settings.channels.some((c) => {
         const low = String(c).toLowerCase();
         return low === slug || low.split('/')[0] === slug;
-      }) || (slug === CHAT_SOURCE_SLUG.toLowerCase() && state.settings.enableAgendaChat) ||
-        state.bridgeChatsResolved.some((c) => String(c).replace(/^@/, '').toLowerCase() === slug);
+      }) || (slug === CHAT_SOURCE_SLUG.toLowerCase() && state.settings.enableAgendaChat) || bridgeManaged;
+      const bridgeStat = statFor(CHAT_SOURCE_SLUG.toLowerCase());
+      const bridgeUnavailable = bridgeManaged && (bridgeStat.status === 'err' ||
+        (bridgeStat.status === 'warn' && bridgeStat.lastErr >= bridgeStat.lastOkTs));
 
       let badge = '<span class="badge-off">выкл</span>';
       if (enabled) {
-        if (st.status === 'err') badge = '<span class="badge-err">ошибка</span>';
+        if (bridgeUnavailable) badge = '<span class="badge-warn">мост · сбой</span>';
+        else if (st.status === 'err') badge = '<span class="badge-err">ошибка</span>';
         else if (st.status === 'warn') badge = '<span class="badge-warn">сбои</span>';
         else if (cnt > 0) badge = '<span class="badge-ok">онлайн</span>';
         else badge = '<span class="badge-off">тихо</span>';
@@ -3729,7 +3771,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     return activeData;
   }
 
-  /* ================= СЕТЬ: ЛИМИТЫ, BACKOFF, CIRCUIT BREAKER ================= */
+  /* ================= СЕТЬ: ЛИМИТЫ И ПОИСТОЧНИКОВЫЙ BACKOFF ================= */
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const domParser = new DOMParser();
 
@@ -3819,10 +3861,11 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     ));
   }
 
-  /* Чтение t.me/s/<канал> с ретраями по транспортам: прямой CORS → jina.ai (HTML).
-     Без сторонних «мёртвых» CORS-прокси: они отдают 5xx/522 и дают мигание ошибок. */
-  async function fetchChannelHtml(slug) {
-    const base = 'https://t.me/s/' + encodeURIComponent(slug);
+  /* Публичный канал: t.me HTML → jina.ai → RSSHub RSS.
+     Последний путь — best-effort fallback, может быть недоступен в отдельных сетях. */
+  async function fetchChannelHtml(slug, before) {
+    const base = 'https://t.me/s/' + encodeURIComponent(slug) +
+      (before ? ('?before=' + encodeURIComponent(String(before))) : '');
     let directErr = null;
 
     if (Date.now() >= net.tmeDirectBrokenUntil) {
@@ -3862,6 +3905,48 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     return h2;
   }
 
+  function parseChannelRss(xml, channelName) {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    if (doc.querySelector('parsererror')) throw Object.assign(new Error('rss_invalid'), { code: 'rss' });
+    const items = Array.from(doc.querySelectorAll('item, entry'));
+    if (!items.length) throw Object.assign(new Error('rss_empty'), { code: 'rss' });
+    const out = [];
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const pick = (...selectors) => {
+        for (const selector of selectors) {
+          const node = item.querySelector(selector);
+          if (node) return node.getAttribute('href') || node.textContent || '';
+        }
+        return '';
+      };
+      const link = String(pick('link[rel="alternate"]', 'link', 'guid')).trim();
+      const guid = String(pick('guid', 'id')).trim();
+      const raw = String(pick('content\:encoded', 'content', 'description', 'summary', 'title')).trim();
+      const htmlDoc = new DOMParser().parseFromString(raw, 'text/html');
+      const text = (htmlDoc.body.textContent || raw).replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+      const dateRaw = String(pick('pubDate', 'published', 'updated', 'dc\:date')).trim();
+      const ts = Date.parse(dateRaw);
+      if (!text || !Number.isFinite(ts) || ts <= 0 || ts > Date.now() + 5 * 60 * 1000) continue;
+      const postMatch = (link + ' ' + guid).match(/(?:t\.me|telegram\.me)\/(?:s\/)?([A-Za-z][A-Za-z0-9_]*)\/(\d+)/i);
+      const slug = postMatch ? postMatch[1] : channelName;
+      const postId = postMatch ? postMatch[2] : (guid || link || (ts + ':' + i));
+      const url = postMatch ? ('https://t.me/' + slug + '/' + postMatch[2]) : ('https://t.me/s/' + encodeURIComponent(channelName));
+      out.push({ id: 'tg:' + slug + '/' + postId, tgId: slug + '/' + postId, channel: slug, sourceSlug: slug, url, text, ts });
+    }
+    if (!out.length) throw Object.assign(new Error('rss_empty'), { code: 'rss' });
+    return out;
+  }
+
+  async function fetchChannelRss(slug) {
+    const url = 'https://rsshub.app/telegram/channel/' + encodeURIComponent(slug);
+    const res = await safeFetch(url, { headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml' } }, PROXY_MS, 'rsshub');
+    if (!res.ok) throw Object.assign(new Error('rss_http_' + res.status), { code: 'rss' });
+    const xml = await res.text();
+    if (xml.length > 2 * 1024 * 1024) throw Object.assign(new Error('rss_large'), { code: 'large' });
+    return parseChannelRss(xml, slug);
+  }
+
   function parseChannelHtml(html, channelName) {
     const doc = domParser.parseFromString(html, 'text/html');
     const nodes = doc.querySelectorAll('.tgme_widget_message');
@@ -3883,8 +3968,8 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       if (!text) continue;
       const timeEl = node.querySelector('.tgme_widget_message_date time[datetime]');
       const dt = timeEl ? timeEl.getAttribute('datetime') : '';
-      let ts = dt ? Date.parse(dt) : NaN;
-      if (!Number.isFinite(ts)) ts = Date.now();
+      const ts = dt ? Date.parse(dt) : NaN;
+      if (!Number.isFinite(ts) || ts <= 0 || ts > Date.now() + 5 * 60 * 1000) continue;
       const key = dataPost || (ch + ':' + ts + ':' + i);
       messages.push({
         id: 'tg:' + key,
@@ -3920,8 +4005,8 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       const replyText = repEl ? (repEl.textContent || '').replace(/\u00a0/g, ' ').trim() : '';
       const timeEl = node.querySelector('.tgme_widget_message_date time[datetime], time[datetime]');
       const dt = timeEl ? timeEl.getAttribute('datetime') : '';
-      let ts = dt ? Date.parse(dt) : NaN;
-      if (!Number.isFinite(ts)) ts = Date.now();
+      const ts = dt ? Date.parse(dt) : NaN;
+      if (!Number.isFinite(ts) || ts <= 0 || ts > Date.now() + 5 * 60 * 1000) continue;
       const cKey = commentId || (ts + '_' + i);
       out.push({
         id: 'cmt:' + channelSlug + '/' + postNum + ':' + cKey,
@@ -4011,9 +4096,12 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       if (page > 0) await sleep(400);
       let html;
       try {
-        html = await fetchChannelHtml(ch + (before ? ('?before=' + before) : ''));
+        html = await fetchChannelHtml(ch, before);
       } catch (err) {
-        if (page === 0) throw err;
+        if (page === 0) {
+          if (err && (err.soft || ['missing', 'forbidden', 'rate'].includes(err.code))) throw err;
+          try { return await fetchChannelRss(ch); } catch (_) { throw err; }
+        }
         break;
       }
       const batch = parseChannelHtml(html, ch);
@@ -4085,9 +4173,12 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     return out;
   }
 
-  function targetMatches(target, chatUsername, chatTitle, chatIdStr, fwdUsername, fwdTitle) {
-    if (!target) return true;
-    if (target.kind === 'id') return chatIdStr === target.value || ('-' + chatIdStr) === target.value;
+  function targetMatches(target, chatUsername, chatTitle, chatIdStr, fwdUsername, fwdTitle, fwdChatIdStr) {
+    if (!target) return false;
+    if (target.kind === 'id') {
+      return chatIdStr === target.value || ('-' + chatIdStr) === target.value ||
+        fwdChatIdStr === target.value || ('-' + fwdChatIdStr) === target.value;
+    }
     if (target.kind === 'username') return chatUsername === target.value || fwdUsername === target.value;
     const t = target.value;
     if (!t) return false;
@@ -4098,7 +4189,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   function parseBotUpdatesForChat(updates, targetSpec) {
     const arr = Array.isArray(updates) ? updates : [];
     const targets = parseBotTargets(targetSpec);
-    const acceptAll = !targets.length || targets.some((t) => t.kind === 'username' && t.value === 'agendadneprchat');
     const out = [];
 
     for (let i = 0; i < arr.length; i++) {
@@ -4114,6 +4204,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       const fwdOrigin = msg.forward_origin || null;
       const fwdChat = (fwdOrigin && fwdOrigin.chat) || msg.forward_from_chat || null;
       const fwdUsername = String((fwdChat && fwdChat.username) || '').toLowerCase();
+      const fwdChatIdStr = fwdChat && fwdChat.id != null ? String(fwdChat.id) : '';
       const fwdMsgId = (fwdOrigin && fwdOrigin.message_id) || msg.forward_from_message_id || null;
 
       const chatTitle = String(chat.title || '');
@@ -4121,9 +4212,9 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       const fromAgendaDirect = chatUsername === 'agendadneprchat';
       const fromAgendaForward = fwdUsername === 'agendadneprchat';
       const relayLinkMatch = text.match(/https?:\/\/t\.me\/([A-Za-z0-9_]+)\/(\d+)/i) || text.match(/\[💬\s*@?([A-Za-z0-9_]+)(?:\s+#(?:\d+\/)?(\d+))?\]/i);
-      const fromCustomTarget = targets.some((t) => targetMatches(t, chatUsername, chatTitle, chatIdStr, fwdUsername, fwdTitle));
+      const fromCustomTarget = targets.some((t) => targetMatches(t, chatUsername, chatTitle, chatIdStr, fwdUsername, fwdTitle, fwdChatIdStr));
 
-      if (!acceptAll && !fromAgendaDirect && !fromAgendaForward && !Boolean(relayLinkMatch) && !fromCustomTarget) continue;
+      if (!targets.length || !fromCustomTarget) continue;
 
       let deepUrl = 'https://t.me/agendaDneprchat';
       let msgKey = 'upd_' + String(u.update_id != null ? u.update_id : (msg.message_id || i));
@@ -4141,8 +4232,9 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
         msgKey = chat.username + '_' + String(msg.message_id);
       }
 
-      const rawSec = Number(msg.date) || 0;
-      const ts = rawSec > 1000000000 ? rawSec * 1000 : Date.now();
+      const rawDate = Number(msg.date);
+      const ts = rawDate > 100000000000 ? rawDate : (rawDate > 0 ? rawDate * 1000 : 0);
+      if (!Number.isFinite(ts) || ts <= 0 || ts > Date.now() + 5 * 60 * 1000) continue;
       out.push({
         id: 'chat:agendaDneprchat:' + msgKey,
         tgId: 'agendaDneprchat/' + msgKey,
@@ -4199,8 +4291,11 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       const it = list[i] || {};
       const txt = String(it.text || it.message || '').trim();
       if (!txt) continue;
-      const rawTs = Number(it.ts || it.date || 0);
-      const ts = rawTs > 1e11 ? rawTs : (rawTs > 1e9 ? rawTs * 1000 : Date.now());
+      const rawValue = it.ts != null ? it.ts : it.date;
+      let rawTs = Number(rawValue);
+      if (!Number.isFinite(rawTs) && rawValue) rawTs = Date.parse(String(rawValue));
+      const ts = rawTs > 1e11 ? rawTs : (rawTs > 1e9 ? rawTs * 1000 : 0);
+      if (!Number.isFinite(ts) || ts <= 0 || ts > Date.now() + 5 * 60 * 1000) continue;
       const isPriv = Boolean(it.is_private);
       const itemCh = isPriv
         ? (String(it.channel || 'Закрытый чат').trim() || 'Закрытый чат')
@@ -4322,15 +4417,15 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     if (!resp.ok || !data || !data.ok) return { ok: false, note: 'бот API: HTTP ' + resp.status, msgs: [], chats: [] };
 
     const updates = Array.isArray(data.result) ? data.result : [];
-    const windowKeep = Math.min(15, Math.floor(batchLimit / 2));
-    if (updates.length >= Math.max(18, batchLimit - 8) && updates.length > windowKeep) {
-      const nextOff = updates[updates.length - windowKeep].update_id;
-      if (Number.isFinite(nextOff) && nextOff > state.botOffset) {
-        state.botOffset = nextOff;
-        persistBotState();
-      }
-    }
-    return { ok: true, note: '', msgs: parseBotUpdatesForChat(updates, state.settings.botChatId), chats: [] };
+    const messages = parseBotUpdatesForChat(updates, state.settings.botChatId);
+    const maxUpdateId = updates.reduce((max, update) => {
+      const id = Number(update && update.update_id);
+      return Number.isSafeInteger(id) ? Math.max(max, id) : max;
+    }, -1);
+    /* Telegram подтверждает update только при следующем getUpdates с offset > update_id.
+       Продвигаем курсор по каждому батчу, иначе очередь застревала на первых сообщениях. */
+    const nextOffset = maxUpdateId >= 0 ? maxUpdateId + 1 : 0;
+    return { ok: true, note: '', msgs: messages, chats: [], nextOffset };
   }
 
   async function syncChatSource(isManual) {
@@ -4361,6 +4456,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     const merged = [];
     const notes = [];
     let anyOk = false;
+    let botNextOffset = 0;
     const tasks = [];
     if (useBridge) {
       tasks.push(syncBridgeOnce(bridgeUrl, isManual).then((r) => {
@@ -4374,6 +4470,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       tasks.push(syncBotOnce(botTok, isManual).then((r) => {
         if (r.ok) anyOk = true;
         if (r.note) notes.push(r.note);
+        if (Number.isSafeInteger(r.nextOffset)) botNextOffset = Math.max(botNextOffset, r.nextOffset);
         for (let i = 0; i < r.msgs.length; i++) merged.push(r.msgs[i]);
       }));
     }
@@ -4392,7 +4489,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     state.nextChatJitterMs = 5000 + Math.floor(Math.random() * 9000);
     state.chatFatalErr = '';
     state.chatNote = notes.join(' · ');
-    return { skipped: false, ok: anyOk, msgs: dedup };
+    return { skipped: false, ok: anyOk, msgs: dedup, botNextOffset };
   }
 
   /* ================= ДИАГНОСТИКА ================= */
@@ -4424,7 +4521,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
         if (spec.kind === 'mirror') {
           try {
             const msgs = await syncChannel(spec.slug, {}, Date.now() - 12 * 3600 * 1000, false, 0);
-            results.push('✓ Канал-зеркало @' + spec.slug + ' доступен. Сводок: ' + msgs.length + '. Риск бана: 0%.');
+            results.push('✓ Канал-зеркало @' + spec.slug + ' доступен. Сводок: ' + msgs.length + '.');
           } catch (e) {
             results.push('✗ Канал-зеркало @' + spec.slug + ' недоступен (' + (e.code || e.message || 'сеть') + ').');
           }
@@ -4439,7 +4536,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
               const parsed = parseBridgePayloadToMessages(j, dom.setBotChatId ? dom.setBotChatId.value : '@agendaDneprchat');
               const resolved = Array.isArray(j.chats_resolved) ? j.chats_resolved.join(', ') : '';
               const unjoined = Array.isArray(j.unjoined_sources) ? j.unjoined_sources : [];
-              let line = '✓ ' + (spec.isGistApi ? 'GitHub Gist' : 'JSON-мост') + ' подключён. Записей: ' + parsed.length + '. Риск бана: 0%.';
+              let line = '✓ ' + (spec.isGistApi ? 'GitHub Gist' : 'JSON-мост') + ' подключён. Записей в ответе: ' + parsed.length + '.';
               if (j.version) line += '\nВерсия моста: ' + j.version + '.';
               if (resolved) line += '\nПодключено чатов: ' + resolved + '.';
               if (unjoined.length) line += '\n⚠ Нет в клиенте основного аккаунта: ' + unjoined.join(', ') + '.';
@@ -4501,8 +4598,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   async function refreshChannels(isManual) {
     if (state.isRefreshing) {
       if (isManual) pendingManualRefresh = true;
-      if (Date.now() - state.refreshStartTs < 40000) return;
-      state.isRefreshing = false;
+      return; /* не допускаем параллельные циклы и всплески запросов */
     }
     if (state.retryTimer) { clearTimeout(state.retryTimer); state.retryTimer = null; }
     state.isRefreshing = true;
@@ -4517,7 +4613,16 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       }
 
       const chatEnabled = Boolean(state.settings.enableAgendaChat);
-      const channels = sanitizeChannels(state.settings.channels, chatEnabled);
+      const botTokenAtStart = String(state.settings.botToken || '').trim();
+      const channels = sanitizeChannels(state.settings.channels, true);
+      const startSourceIndex = channels.length ? (state.sourceCursor % channels.length) : 0;
+      const pollChannels = channels.length
+        ? channels.slice(startSourceIndex).concat(channels.slice(0, startSourceIndex))
+        : [];
+      if (channels.length) {
+        state.sourceCursor = (startSourceIndex + 1) % channels.length;
+        persistBotState();
+      }
       const now = Date.now();
       const knownIds = Object.create(null);
       const newestByCh = Object.create(null);
@@ -4546,8 +4651,11 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       let added = 0;
       let budgetSkipped = 0;
       let chatSyncedOk = false;
+      let botOffsetCandidate = 0;
 
-      const tasks = channels.map(async (ch, chIdx) => {
+      const tasks = pollChannels.map(async (ch, chIdx) => {
+        const sourceKey = ch.split('/')[0].toLowerCase();
+        if (statFor(sourceKey).nextRetryTs > Date.now()) { budgetSkipped++; return; }
         const lastChTs = newestByCh[ch.toLowerCase()] || 0;
         const needMultiPage = !lastChTs || (now - lastChTs > 25 * 60 * 1000);
         try {
@@ -4571,6 +4679,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
           try {
             const res = await syncChatSource(Boolean(isManual));
             if (res.ok) chatSyncedOk = true;
+            if (Number.isSafeInteger(res.botNextOffset)) botOffsetCandidate = Math.max(botOffsetCandidate, res.botNextOffset);
             for (let k = 0; k < res.msgs.length; k++) {
               const rm = res.msgs[k];
               if (!byId[rm.id]) added++;
@@ -4590,7 +4699,14 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
         state.consecutiveFailures = 0;
         state.messages = Object.keys(byId).map((k) => byId[k]);
         markCrossSourceDuplicates(state.messages);
-        persistCache();
+        if (botOffsetCandidate > state.botOffset && botTokenAtStart === String(state.settings.botToken || '').trim()) {
+          /* Сначала сохраняем принятые сообщения, затем подтверждаем их курсор Telegram. */
+          persistCacheNow();
+          state.botOffset = botOffsetCandidate;
+          persistBotState();
+        } else {
+          persistCache();
+        }
         const activeData = renderAll();
         state.lastSyncTs = Date.now();
         const diffTxt = added > 0 ? ('+' + added) : 'актуально';
@@ -4598,24 +4714,29 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
         const srcStat = channels.length
           ? (okCh + '/' + channels.length + ' кан.' + (chatEnabled && chatSyncedOk ? ' +💬' : ''))
           : (chatSyncedOk ? '💬 ' + CHAT_SOURCE_SLUG : '💬 чат');
-        const skippedTxt = budgetSkipped > 0 ? (' · ' + budgetSkipped + ' в очереди') : '';
+        const deferredTxt = budgetSkipped > 0 ? (' · ' + budgetSkipped + ' отложено') : '';
         setStatus(fmtClock(state.lastSyncTs) + ' · ' + srcStat + ' · ' + diffTxt + ' · ' +
-          activeData.points.length + ' меток' + chatSuffix,
+          activeData.points.length + ' меток' + chatSuffix + deferredTxt,
           (okCh < channels.length || (chatEnabled && !chatSyncedOk)) ? 'warn' : 'ok');
-        if (okCh < channels.length) {
-          if (state.retryTimer) clearTimeout(state.retryTimer);
+      } else {
+        const cached = getActiveMessages().length;
+        if (budgetSkipped > 0 && okCh === 0) {
+          const retryTimes = channels.map((ch) => statFor(ch.split('/')[0].toLowerCase()).nextRetryTs).filter((t) => t > Date.now());
+          const delay = retryTimes.length
+            ? Math.max(1000, Math.min.apply(null, retryTimes) - Date.now() + 100)
+            : Math.max(60000, Number(state.settings.refreshSec || 60) * 1000);
+          setStatus('Источники отложены · кэш: ' + cached, 'warn');
           state.retryTimer = setTimeout(() => {
             state.retryTimer = null;
             if (!document.hidden) refreshChannels(false);
-          }, Math.max(6000, 4000 * state.consecutiveFailures));
+          }, delay);
+        } else {
+          setStatus(state.consecutiveFailures < 2
+            ? ('Переподключение к источникам…' + (cached ? ' · кэш: ' + cached : ''))
+            : ('Источники недоступны · кэш: ' + cached + ' · автоповтор'),
+            cached ? 'warn' : 'err');
+          scheduleRecoveryRetry();
         }
-      } else {
-        const cached = getActiveMessages().length;
-        setStatus(state.consecutiveFailures < 2
-          ? ('Переподключение к источникам…' + (cached ? ' · кэш: ' + cached : ''))
-          : ('Источники недоступны · кэш: ' + cached + ' · автоповтор'),
-          cached ? 'warn' : 'err');
-        scheduleRecoveryRetry();
       }
     } finally {
       state.isRefreshing = false;
@@ -4664,8 +4785,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   const CHIP_SOURCES = [
     { slug: 'dnepr_bez_tck', icon: '📢' },
     { slug: 'agendaDnepr', icon: '📢' },
-    { slug: 'DniproPovestka', icon: '💬' },
-    { slug: 'pogoda_dnep', icon: '🌦', note: 'дубли' }
+    { slug: 'DniproPovestka', icon: '💬' }
   ];
 
   function renderSrcChips() {
@@ -4704,7 +4824,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   function openSettings() {
     draftEnableChat = Boolean(state.settings.enableAgendaChat);
     dom.setChannels.value = sanitizeChannels(state.settings.channels, true).join(', ');
-    if (dom.setBotUsername) dom.setBotUsername.value = state.settings.botUsername || DEFAULT_BOT_USERNAME;
     if (dom.setBotChatId) dom.setBotChatId.value = state.settings.botChatId || DEFAULT_SETTINGS.botChatId;
     if (dom.setBotToken) { dom.setBotToken.type = 'password'; dom.setBotToken.value = state.settings.botToken || ''; }
     if (dom.setBridgeUrl) dom.setBridgeUrl.value = state.settings.bridgeUrl || '';
@@ -4727,27 +4846,44 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   function saveSettings() {
     syncSettingsUiState();
     const nextChannels = sanitizeChannels(dom.setChannels.value.split(','), true);
-    state.settings.channels = nextChannels.length ? nextChannels : DEFAULT_SETTINGS.channels.slice();
-    state.settings.enableAgendaChat = draftEnableChat;
-    if (dom.setBotUsername) {
-      const bu = dom.setBotUsername.value.trim().replace(/^@/, '');
-      state.settings.botUsername = bu ? ('@' + bu) : DEFAULT_BOT_USERNAME;
-    }
-    if (dom.setBotChatId) state.settings.botChatId = dom.setBotChatId.value.trim() || DEFAULT_SETTINGS.botChatId;
+    const nextEnableChat = draftEnableChat;
+    const nextBotChatId = dom.setBotChatId ? (dom.setBotChatId.value.trim() || DEFAULT_SETTINGS.botChatId) : state.settings.botChatId;
     const tokenVal = dom.setBotToken ? dom.setBotToken.value.trim() : '';
+    const rawBridge = dom.setBridgeUrl ? dom.setBridgeUrl.value.trim() : state.settings.bridgeUrl;
+
+    /* Проверяем все значения до изменения состояния: при ошибке не оставляем
+       частично применённые настройки в памяти. */
     if (tokenVal && !BOT_TOKEN_RE.test(tokenVal)) {
       showDiagMessage('⚠ Bot Token не сохранён: неверный формат (нужно 123456789:AAH...).', 'warn');
       return;
     }
-    state.settings.botToken = tokenVal;
-    if (dom.setBridgeUrl) {
-      const rawBridge = dom.setBridgeUrl.value.trim();
-      if (rawBridge && !/^(?:https?:\/\/|@|gist:)/i.test(rawBridge) && !/^[\w.-]+\.[a-z]{2,}(?:[/?].*)?$/i.test(rawBridge)) {
-        showDiagMessage('⚠ Мост не сохранён: нужен https://… или @канал.', 'warn');
+    if (rawBridge) {
+      const looksLikeEndpoint = /^(?:https?:\/\/|@|gist:)/i.test(rawBridge) || /^[\w.-]+\.[a-z]{2,}(?:[/?].*)?$/i.test(rawBridge);
+      if (!looksLikeEndpoint) {
+        showDiagMessage('⚠ Мост не сохранён: нужен HTTPS-адрес, gist:… или @канал.', 'warn');
         return;
       }
-      state.settings.bridgeUrl = rawBridge;
+      if (/^https?:\/\//i.test(rawBridge)) {
+        try {
+          const bridgeUrl = new URL(rawBridge);
+          const localHttp = bridgeUrl.protocol === 'http:' && /^(?:localhost|127\.0\.0\.1)$/i.test(bridgeUrl.hostname);
+          if (bridgeUrl.username || bridgeUrl.password || (bridgeUrl.protocol !== 'https:' && !localHttp)) {
+            showDiagMessage('⚠ Для моста нужен HTTPS без логина/пароля в URL (HTTP допускается только для localhost).', 'warn');
+            return;
+          }
+        } catch (_) {
+          showDiagMessage('⚠ Некорректный URL моста.', 'warn');
+          return;
+        }
+      }
     }
+
+    state.settings.channels = nextChannels;
+    state.settings.enableAgendaChat = nextEnableChat;
+    state.settings.botChatId = nextBotChatId;
+    if (tokenVal !== state.settings.botToken) state.botOffset = 0;
+    state.settings.botToken = tokenVal;
+    state.settings.bridgeUrl = rawBridge;
     if (dom.setChatInterval) state.settings.chatIntervalSec = clamp(Number(dom.setChatInterval.value) || 75, MIN_CHAT_INTERVAL_SEC, 600);
     if (dom.setChatBatch) state.settings.chatBatchLimit = clamp(Number(dom.setChatBatch.value) || 50, 10, 100);
     const prevStrict = state.settings.chatStrictFilter;
@@ -4776,7 +4912,9 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
 
   function wipeCache() {
     state.messages = [];
+    Object.keys(clearedGreen).forEach((k) => { delete clearedGreen[k]; });
     state.botOffset = 0;
+    state.sourceCursor = 0;
     state.bridgeSince = 0;
     state.chatCooldownUntil = 0;
     state.chatFatalErr = '';
@@ -4857,20 +4995,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   dom.setClose.addEventListener('click', closeSettings);
   dom.setSave.addEventListener('click', saveSettings);
   dom.setWipe.addEventListener('click', wipeCache);
-
-  let helpTimer = null;
-  function hideHelp(auto) {
-    dom.helpCard.classList.remove('show');
-    if (auto) return;
-    state.helpDismissed = true;
-    persistUi();
-  }
-  if (dom.helpClose) dom.helpClose.addEventListener('click', () => hideHelp(false));
-  /* Подсказка не должна закрывать точки: через 12с убираем сама, клик по подсказке — тоже */
-  if (!state.helpDismissed) {
-    helpTimer = setTimeout(() => hideHelp(true), 12000);
-    dom.helpCard.addEventListener('click', () => { if (helpTimer) clearTimeout(helpTimer); hideHelp(true); });
-  }
 
   dom.feedFilters.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-f]');
@@ -5088,7 +5212,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   applyAnaCollapse();
   hydrateMessages();
   renderAll();
-  if (!state.helpDismissed) dom.helpCard.classList.add('show');
   setActiveTab(window.innerWidth >= 1024 ? 'feed' : 'map');
   scheduleAutoRefresh();
   refreshChannels(false);
@@ -5100,6 +5223,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   /* Диагностика доступна из консоли разработчика: __freemap.audit() */
   window.__freemap = {
     version: 18,
+    appVersion: APP_VERSION,
     state,
     sanitizeTgUrl,
     enrichMessage,
