@@ -2,8 +2,8 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-<meta name="referrer" content="no-referrer-when-downgrade" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="referrer" content="strict-origin-when-cross-origin" />
 <meta name="theme-color" content="#eae6df" />
 <meta name="color-scheme" content="light dark" />
 <meta name="format-detection" content="telephone=no" />
@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="apple-mobile-web-app-title" content="FreeMap Днепр" />
 <meta name="mobile-web-app-capable" content="yes" />
-<meta name="description" content="Живая карта блокпостов, патрулей и перекрытий Днепра из Telegram. Точки обновляются каждые 60 секунд." />
+<meta name="description" content="Интерактивная карта и лента сообщений о дорожной обстановке в Днепре." />
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20192%20192%22%3E%3Crect%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2240%22%20fill%3D%22%230b0f17%22%2F%3E%3Cpath%20d%3D%22M96%2040C66%2040%2044%2061%2044%2090c0%2026%2038%2056%2052%2062%2014-6%2052-36%2052-62%200-29-22-50-52-50z%22%20fill%3D%22%2334d399%22%2F%3E%3Ccircle%20cx%3D%2296%22%20cy%3D%2288%22%20r%3D%2220%22%20fill%3D%22%230b0f17%22%2F%3E%3Ccircle%20cx%3D%2296%22%20cy%3D%2288%22%20r%3D%229%22%20fill%3D%22%23ff4d4f%22%2F%3E%3C%2Fsvg%3E" />
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22192%22%20height%3D%22192%22%20viewBox%3D%220%200%20192%20192%22%3E%3Crect%20width%3D%22192%22%20height%3D%22192%22%20rx%3D%2240%22%20fill%3D%22%230b0f17%22%2F%3E%3Cpath%20d%3D%22M96%2040C66%2040%2044%2061%2044%2090c0%2026%2038%2056%2052%2062%2014-6%2052-36%2052-62%200-29-22-50-52-50z%22%20fill%3D%22%2334d399%22%2F%3E%3Ccircle%20cx%3D%2296%22%20cy%3D%2288%22%20r%3D%2220%22%20fill%3D%22%230b0f17%22%2F%3E%3Ccircle%20cx%3D%2296%22%20cy%3D%2288%22%20r%3D%229%22%20fill%3D%22%23ff4d4f%22%2F%3E%3C%2Fsvg%3E" />
 <title>FreeMap Днепр · карта блокпостов и патрулей</title>
@@ -157,8 +157,8 @@ html,body{
   overflow:hidden;
   background:var(--bg);
   color:var(--ink);
-  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  font-size:13px;
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+  font-size:14px;
   overscroll-behavior:none;
   -webkit-font-smoothing:antialiased;
   user-select:none;
@@ -695,7 +695,7 @@ a.src-name{color:var(--sky);text-decoration:none}
 .card.st-red{border-left-color:var(--red)}
 .card.st-yellow{border-left-color:var(--amber)}
 .card.st-green{border-left-color:var(--green)}
-.c-meta{display:flex;align-items:center;gap:5px;font-size:10.5px;color:var(--muted);min-width:0}
+.c-meta{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted);min-width:0}
 .c-ch{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .tag{border-radius:5px;padding:1px 6px;font-size:9.5px;font-weight:800;text-transform:uppercase;flex-shrink:0;white-space:nowrap}
 .tag.red{background:var(--red-bg);color:var(--red-ink)}
@@ -705,8 +705,8 @@ a.src-name{color:var(--sky);text-decoration:none}
 .c-ext{margin-left:auto;color:var(--sky);text-decoration:none;font-weight:700;font-size:11px;padding:0 2px;flex-shrink:0}
 .c-txt{
   margin-top:4px;
-  font-size:12.5px;
-  line-height:1.42;
+  font-size:13.5px;
+  line-height:1.45;
   color:var(--ink);
   white-space:pre-wrap;
   word-break:break-word;
@@ -767,7 +767,7 @@ a.src-name{color:var(--sky);text-decoration:none}
 }
 .sheet.show{transform:translateY(0)}
 .sheet h3{font-size:14px;margin-bottom:8px;color:var(--ink)}
-.sheet label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:8px}
+.sheet label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px}
 .sheet input{
   width:100%;
   margin-top:3px;
@@ -978,10 +978,11 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
   .pane-feed:not(.show){display:flex}
 }
 </style>
+</head>
 <body>
-<div id="map"></div>
+<main id="map" role="region" aria-label="Интерактивная карта Днепра"></main>
 <div class="map-attribution" aria-label="Атрибуция карты">
-  Данные © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>
+  © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>
 </div>
 
 <div class="hud-top">
@@ -1001,12 +1002,12 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
         <span class="pill-ico">✓</span><span id="cntGreen">0</span>
       </button>
       <button class="icon-btn" id="cRefresh" type="button" title="Обновить сейчас" aria-label="Обновить сейчас">↻</button>
-      <button class="icon-btn" id="cGear" type="button" title="Настройки источников" aria-label="Настройки">⚙</button>
+      <button class="icon-btn" id="cGear" type="button" title="Настройки источников" aria-label="Настройки" aria-haspopup="dialog" aria-controls="sheet" aria-expanded="false">⚙</button>
       <button class="icon-btn edge" id="cTheme" type="button" title="Тёмная тема" aria-label="Тёмная тема" aria-pressed="false">☾</button>
     </div>
   </header>
 
-  <div class="status" id="statusBar">
+  <div class="status" id="statusBar" role="status" aria-live="polite" aria-atomic="true">
     <span class="status-dot"></span>
     <span id="statusText">Загрузка сводок…</span>
   </div>
@@ -1036,9 +1037,9 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
   <ul class="feed-list" id="feedList"></ul>
 </aside>
 
-<div class="scrim" id="scrim"></div>
+<div class="scrim" id="scrim" aria-hidden="true"></div>
 
-<div class="sheet" id="sheet" role="dialog" aria-label="Настройки источников" aria-modal="true">
+<div class="sheet" id="sheet" role="dialog" aria-label="Настройки источников" aria-modal="true" aria-hidden="true" inert>
   <div class="sh-head">
     <h3>Настройки <span class="app-version" id="appVersion">v18.1.0</span></h3>
     <button class="sh-x" id="setCloseTop" type="button" title="Закрыть" aria-label="Закрыть">✕</button>
@@ -4769,6 +4770,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
 
   /* ================= UI ================= */
   let draftEnableChat = false;
+  let settingsReturnFocus = null;
 
   function setActiveTab(tab) {
     const isMap = tab !== 'feed';
@@ -4822,6 +4824,10 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   }
 
   function openSettings() {
+    settingsReturnFocus = document.activeElement;
+    dom.sheet.inert = false;
+    dom.sheet.setAttribute('aria-hidden', 'false');
+    dom.cGear.setAttribute('aria-expanded', 'true');
     draftEnableChat = Boolean(state.settings.enableAgendaChat);
     dom.setChannels.value = sanitizeChannels(state.settings.channels, true).join(', ');
     if (dom.setBotChatId) dom.setBotChatId.value = state.settings.botChatId || DEFAULT_SETTINGS.botChatId;
@@ -4837,10 +4843,18 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     syncSettingsUiState();
     dom.scrim.classList.add('show');
     dom.sheet.classList.add('show');
+    requestAnimationFrame(() => { if (dom.sheet.classList.contains('show')) dom.setCloseTop.focus(); });
   }
   function closeSettings() {
+    if (!dom.sheet.classList.contains('show')) return;
     dom.scrim.classList.remove('show');
     dom.sheet.classList.remove('show');
+    dom.sheet.setAttribute('aria-hidden', 'true');
+    dom.cGear.setAttribute('aria-expanded', 'false');
+    dom.sheet.inert = true;
+    const focusTarget = settingsReturnFocus && settingsReturnFocus.isConnected ? settingsReturnFocus : dom.cGear;
+    settingsReturnFocus = null;
+    if (focusTarget && typeof focusTarget.focus === 'function') focusTarget.focus();
   }
 
   function saveSettings() {
@@ -5029,7 +5043,18 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && dom.sheet.classList.contains('show')) closeSettings();
+    if (!dom.sheet.classList.contains('show')) return;
+    if (e.key === 'Escape') { closeSettings(); return; }
+    if (e.key !== 'Tab') return;
+    const focusable = Array.from(dom.sheet.querySelectorAll('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'))
+      .filter((node) => !node.hidden && node.getClientRects().length);
+    if (!focusable.length) { e.preventDefault(); dom.sheet.focus(); return; }
+    const first = focusable[0], last = focusable[focusable.length - 1];
+    if (e.shiftKey && (document.activeElement === first || !dom.sheet.contains(document.activeElement))) {
+      e.preventDefault(); last.focus();
+    } else if (!e.shiftKey && (document.activeElement === last || !dom.sheet.contains(document.activeElement))) {
+      e.preventDefault(); first.focus();
+    }
   });
 
   document.addEventListener('visibilitychange', () => {
