@@ -312,7 +312,6 @@ body.theme-dark .topbar{
   backdrop-filter:blur(8px);
 }
 .status.hide{display:none}
-.help-card{transition:opacity .2s ease}
 .status-dot{
   width:6px;
   height:6px;
@@ -326,27 +325,6 @@ body.theme-dark .topbar{
 .status.err{color:#fecdd3}
 .status.err .status-dot{background:#ef4444}
 #statusText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
-
-/* Help card (first run only) */
-.help-card{
-  pointer-events:auto;
-  display:none;
-  align-items:center;
-  justify-content:space-between;
-  gap:8px;
-  padding:7px 10px;
-  border-radius:10px;
-  background:var(--surf-glass);
-  box-shadow:0 2px 10px rgba(0,0,0,.16);
-  border:1px solid var(--line);
-  font-size:11.5px;
-  color:var(--ink-2);
-  -webkit-backdrop-filter:blur(10px);
-  backdrop-filter:blur(10px);
-}
-.help-card.show{display:flex}
-.help-card b{color:var(--ink)}
-.help-x{color:var(--muted);font-size:13px;padding:2px 4px;flex-shrink:0}
 
 /* Markers */
 .fd-marker{
@@ -828,6 +806,7 @@ a.src-name{color:var(--sky);text-decoration:none}
 body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf8}
 .sh-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 .sh-head h3{margin:0;font-size:15px;font-weight:800}
+.app-version{margin-left:5px;color:var(--muted);font-size:10px;font-weight:600}
 .sh-x{
   width:28px;
   height:28px;
@@ -1032,10 +1011,6 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
     <span id="statusText">Загрузка сводок…</span>
   </div>
 
-  <div class="help-card" id="helpCard">
-    <span><b>Нажмите точку</b> — источник и время. <b>Проведите</b> — карта. Сверяйте сводки: возможны ошибки.</span>
-    <button class="help-x" id="helpClose" type="button" aria-label="Скрыть подсказку">✕</button>
-  </div>
 </div>
 
 <aside class="pane-feed" id="paneFeed">
@@ -1065,7 +1040,7 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
 
 <div class="sheet" id="sheet" role="dialog" aria-label="Настройки источников" aria-modal="true">
   <div class="sh-head">
-    <h3>Настройки источников</h3>
+    <h3>Настройки <span class="app-version" id="appVersion">v18.1.0</span></h3>
     <button class="sh-x" id="setCloseTop" type="button" title="Закрыть" aria-label="Закрыть">✕</button>
   </div>
 
@@ -1073,34 +1048,32 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
     <div class="sh-sec-t"><span>Источники</span></div>
     <div class="src-chips" id="srcChips"></div>
     <label>Публичные каналы (через запятую)
-      <input id="setChannels" type="text" placeholder="dnepr_bez_tck, agendaDnepr, DniproPovestka" autocomplete="off" spellcheck="false" />
+      <input id="setChannels" type="text" autocomplete="off" spellcheck="false" />
     </label>
   </div>
 
   <div class="sh-sec" id="chatConfigBox">
     <div class="sh-sec-t">
-      <span>🔒 Закрытые чаты · только чтение</span>
+      <span>🔒 Чаты аккаунта · чтение</span>
       <span id="chatModeBadge" style="color:var(--green-ink);font-weight:600"></span>
     </div>
 
     <div class="mode-pane">
-      <label>JSON-мост или @канал-зеркало
-        <input type="text" id="setBridgeUrl" placeholder="https://.../chat.json или @dneprmap_mirror" autocomplete="off" spellcheck="false" inputmode="url" />
+      <label>URL моста / @зеркало
+        <input type="text" id="setBridgeUrl" autocomplete="off" spellcheck="false" inputmode="url" />
       </label>
-      <p class="ab-note">Мост получает сообщения с уже подключённого аккаунта только для чтения: он не отправляет сообщения и не вступает в чаты. Это не гарантирует отсутствие ограничений Telegram. Клиент запрашивает мост обычным GET.</p>
     </div>
 
     <div class="mode-pane">
       <div class="grid-2">
-        <div class="ab-note" style="align-self:end;padding:10px 0 12px">Бот карты: <b>@dneprmap_bot</b></div>
+        <div class="ab-note" style="align-self:end;padding:10px 0 12px">Бот · @dneprmap_bot</div>
         <label>ID чата / @приёмник
-          <input type="text" id="setBotChatId" placeholder="@agendaDneprchat, -1001234567890, ямы днепр погода" autocomplete="off" spellcheck="false" />
+          <input type="text" id="setBotChatId" autocomplete="off" spellcheck="false" />
         </label>
       </div>
-      <p class="ab-note">Можно указать несколько целей через запятую: <code>@канал</code>, числовой ID <code>-100…</code> или часть названия закрытого чата. Бот увидит только сообщения, которые Telegram доставляет ему (добавьте @dneprmap_bot в нужные чаты и настройте права). Для чтения закрытых чатов предпочтителен мост.</p>
-      <label>Токен бота карты от @BotFather (для @dneprmap_bot; хранится в localStorage этого браузера, не токен userbot)
+      <label>Токен @dneprmap_bot от @BotFather · хранится локально
         <div class="inp-wrap">
-          <input type="password" id="setBotToken" autocomplete="off" spellcheck="false" placeholder="Токен от @BotFather" />
+          <input type="password" id="setBotToken" autocomplete="off" spellcheck="false" />
           <button type="button" class="eye-btn" id="btnToggleToken" title="Показать / скрыть токен" aria-label="Показать токен">👁</button>
         </div>
       </label>
@@ -1117,16 +1090,15 @@ body.theme-dark .sh-btn.pri{background:#38bdf8;color:#04141f;border-color:#38bdf
 
     <label class="chk-row">
       <input type="checkbox" id="setChatStrict" checked />
-      <span>Строгий анти-флуд: только БП / патруль / «чисто» с улицей</span>
+      <span>Фильтр сообщений по дорожным событиям</span>
     </label>
     <label class="chk-row">
       <input type="checkbox" id="setMirrorOnly" />
-      <span>Чистый мост: отбрасывать чужие репосты, отдавать только уникальные сообщения</span>
+      <span>Только уникальные сообщения моста</span>
     </label>
 
     <div class="diag-row">
-      <button type="button" class="diag-btn" id="btnTestChat">🔍 Проверить мост и бота</button>
-      <span style="font-size:10.5px;color:var(--muted)">стоп при 429 · пауза 75с</span>
+      <button type="button" class="diag-btn" id="btnTestChat">Проверить подключения</button>
     </div>
     <div class="diag-out" id="chatDiagOut"></div>
   </div>
@@ -1204,6 +1176,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
      - Меньше кода: убраны лишние панели, дубли кнопок, мёртвые ветки.
      ========================================================================= */
 
+  const APP_VERSION = '18.1.0';
   const STORAGE_SETTINGS = 'freednepr.settings.v18';
   const STORAGE_CACHE = 'freednepr.cache.v18';
   const STORAGE_BOT_STATE = 'freednepr.botstate.v18';
@@ -1262,6 +1235,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     'r.jina.ai': 14,
     't.me': 10,
     'api.telegram.org': 6,
+    'rsshub.app': 3,
     'dnipro-bridge.onrender.com': 4
   };
   const HOST_BUDGET_DEFAULT = 6;
@@ -2393,8 +2367,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     retryTimer: null,
     wakeTimer: null,
     refreshTimer: null,
-    ageTimer: null,
-    helpDismissed: savedUi.helpDismissed === true
+    ageTimer: null
   };
 
   function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, Number(v) || lo)); }
@@ -2468,8 +2441,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   function persistSettings() { saveJson(STORAGE_SETTINGS, state.settings); }
   function persistUi() {
     saveJson(STORAGE_UI, {
-      showRed: state.showRed, showYellow: state.showYellow, showGreen: state.showGreen,
-      helpDismissed: state.helpDismissed
+      showRed: state.showRed, showYellow: state.showYellow, showGreen: state.showGreen
     });
   }
   function persistBotState() {
@@ -2991,8 +2963,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     cntGreen: el('cntGreen'),
     cntRed: el('cntRed'), cntYellow: el('cntYellow'),
     cRefresh: el('cRefresh'), cTheme: el('cTheme'), cGear: el('cGear'),
-    statusBar: el('statusBar'), statusText: el('statusText'),
-    helpCard: el('helpCard'), helpClose: el('helpClose'),
+    statusBar: el('statusBar'), statusText: el('statusText'), appVersion: el('appVersion'),
     feedFilters: el('feedFilters'), anaToggleRow: el('anaToggleRow'),
     anaRiskBadge: el('anaRiskBadge'), anaChev: el('anaChev'), anaBody: el('anaBody'),
     feedList: el('feedList'), scrim: el('scrim'), sheet: el('sheet'),
@@ -3007,6 +2978,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     setSave: el('setSave'), setWipe: el('setWipe'), setClose: el('setClose'), setCloseTop: el('setCloseTop'),
     setMirrorOnly: el('setMirrorOnly')
   };
+  if (dom.appVersion) dom.appVersion.textContent = 'v' + APP_VERSION;
 
   let viewSaveTimer = null;
   /* Пока карту тащат пальцем — маркеры не пересобираем: в Telegram WebView это давало
@@ -3264,7 +3236,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     }
   }
 
-  /* Попап открыт, но заголовок под меню (высокий HUD/подсказка) — доводим карту сами */
+  /* Попап открыт, но заголовок под меню — корректируем вид карты */
   function ensurePopupVisible() {
     const pop = document.querySelector('.leaflet-popup');
     if (!pop) return;
@@ -3281,8 +3253,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   }
   let popupFixTimer = null;
   map.on('popupopen', () => {
-    /* подсказка «Нажмите точку…» перекрывала заголовок попапа — убираем её сразу */
-    try { hideHelp(true); } catch (_) {}
     /* своё авто-панорамирование Leaflet идёт ~250 мс: проверяем до и после */
     setTimeout(ensurePopupVisible, 30);
     if (popupFixTimer) clearTimeout(popupFixTimer);
@@ -3891,8 +3861,8 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
     ));
   }
 
-  /* Чтение t.me/s/<канал> с ретраями по транспортам: прямой CORS → jina.ai (HTML).
-     Без сторонних «мёртвых» CORS-прокси: они отдают 5xx/522 и дают мигание ошибок. */
+  /* Публичный канал: t.me HTML → jina.ai → RSSHub RSS.
+     Последний путь — best-effort fallback, может быть недоступен в отдельных сетях. */
   async function fetchChannelHtml(slug, before) {
     const base = 'https://t.me/s/' + encodeURIComponent(slug) +
       (before ? ('?before=' + encodeURIComponent(String(before))) : '');
@@ -3933,6 +3903,48 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       const e = new Error('proxy_invalid'); e.code = 'proxy'; throw e;
     }
     return h2;
+  }
+
+  function parseChannelRss(xml, channelName) {
+    const doc = new DOMParser().parseFromString(xml, 'application/xml');
+    if (doc.querySelector('parsererror')) throw Object.assign(new Error('rss_invalid'), { code: 'rss' });
+    const items = Array.from(doc.querySelectorAll('item, entry'));
+    if (!items.length) throw Object.assign(new Error('rss_empty'), { code: 'rss' });
+    const out = [];
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const pick = (...selectors) => {
+        for (const selector of selectors) {
+          const node = item.querySelector(selector);
+          if (node) return node.getAttribute('href') || node.textContent || '';
+        }
+        return '';
+      };
+      const link = String(pick('link[rel="alternate"]', 'link', 'guid')).trim();
+      const guid = String(pick('guid', 'id')).trim();
+      const raw = String(pick('content\:encoded', 'content', 'description', 'summary', 'title')).trim();
+      const htmlDoc = new DOMParser().parseFromString(raw, 'text/html');
+      const text = (htmlDoc.body.textContent || raw).replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').trim();
+      const dateRaw = String(pick('pubDate', 'published', 'updated', 'dc\:date')).trim();
+      const ts = Date.parse(dateRaw);
+      if (!text || !Number.isFinite(ts) || ts <= 0 || ts > Date.now() + 5 * 60 * 1000) continue;
+      const postMatch = (link + ' ' + guid).match(/(?:t\.me|telegram\.me)\/(?:s\/)?([A-Za-z][A-Za-z0-9_]*)\/(\d+)/i);
+      const slug = postMatch ? postMatch[1] : channelName;
+      const postId = postMatch ? postMatch[2] : (guid || link || (ts + ':' + i));
+      const url = postMatch ? ('https://t.me/' + slug + '/' + postMatch[2]) : ('https://t.me/s/' + encodeURIComponent(channelName));
+      out.push({ id: 'tg:' + slug + '/' + postId, tgId: slug + '/' + postId, channel: slug, sourceSlug: slug, url, text, ts });
+    }
+    if (!out.length) throw Object.assign(new Error('rss_empty'), { code: 'rss' });
+    return out;
+  }
+
+  async function fetchChannelRss(slug) {
+    const url = 'https://rsshub.app/telegram/channel/' + encodeURIComponent(slug);
+    const res = await safeFetch(url, { headers: { Accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml' } }, PROXY_MS, 'rsshub');
+    if (!res.ok) throw Object.assign(new Error('rss_http_' + res.status), { code: 'rss' });
+    const xml = await res.text();
+    if (xml.length > 2 * 1024 * 1024) throw Object.assign(new Error('rss_large'), { code: 'large' });
+    return parseChannelRss(xml, slug);
   }
 
   function parseChannelHtml(html, channelName) {
@@ -4086,7 +4098,10 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
       try {
         html = await fetchChannelHtml(ch, before);
       } catch (err) {
-        if (page === 0) throw err;
+        if (page === 0) {
+          if (err && (err.soft || ['missing', 'forbidden', 'rate'].includes(err.code))) throw err;
+          try { return await fetchChannelRss(ch); } catch (_) { throw err; }
+        }
         break;
       }
       const batch = parseChannelHtml(html, ch);
@@ -4981,20 +4996,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   dom.setSave.addEventListener('click', saveSettings);
   dom.setWipe.addEventListener('click', wipeCache);
 
-  let helpTimer = null;
-  function hideHelp(auto) {
-    dom.helpCard.classList.remove('show');
-    if (auto) return;
-    state.helpDismissed = true;
-    persistUi();
-  }
-  if (dom.helpClose) dom.helpClose.addEventListener('click', () => hideHelp(false));
-  /* Подсказка не должна закрывать точки: через 12с убираем сама, клик по подсказке — тоже */
-  if (!state.helpDismissed) {
-    helpTimer = setTimeout(() => hideHelp(true), 12000);
-    dom.helpCard.addEventListener('click', () => { if (helpTimer) clearTimeout(helpTimer); hideHelp(true); });
-  }
-
   dom.feedFilters.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-f]');
     if (!btn) return;
@@ -5211,7 +5212,6 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   applyAnaCollapse();
   hydrateMessages();
   renderAll();
-  if (!state.helpDismissed) dom.helpCard.classList.add('show');
   setActiveTab(window.innerWidth >= 1024 ? 'feed' : 'map');
   scheduleAutoRefresh();
   refreshChannels(false);
@@ -5223,6 +5223,7 @@ window.BUNDLE = {"gazetteer":[{"n": "Диевка", "k": "l", "p": [48.4492, 34.
   /* Диагностика доступна из консоли разработчика: __freemap.audit() */
   window.__freemap = {
     version: 18,
+    appVersion: APP_VERSION,
     state,
     sanitizeTgUrl,
     enrichMessage,
